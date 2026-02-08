@@ -13,11 +13,93 @@ function Header({}) {
 }
 
 
+function CardArea({tiles}) {
+  const randomCards = [];
+  const randomCardsArray = sample(Object.values(cards), 5);
+  for (const card of randomCardsArray) {
+    randomCards.push(
+      <Card key={card.name} tiles={tiles} card={card} />
+    );
+  }
+
+  const selectable = !true;
+  let extraStyle = '';
+  if (selectable) {
+    extraStyle = 'border border-2 border-white border-dashed';
+  }
+
+  return (
+    <div className={`relative flex gap-2 p-2 ${extraStyle}`}>
+      {randomCards}
+      {selectable ? (
+        <p className="absolute -bottom-4 left-1/2 -translate-x-1/2 bg-white text-black px-2 z-1">
+          Select up to one card
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+
 function TileSpace({tiles}) {
 
   return (
-    <div className="flex justify-center items-center bg-[#897243] rounded-full w-30 h-30">
+    <div className="flex justify-center items-center bg-[#897243] rounded-full w-25 h-25 m-1">
       <HexGrid rows={3} columns={2} tiles={tiles} radius={30} fill className="-mt-4 ml-4" />
+    </div>
+  );
+}
+
+
+function TilesRemaining({tiles}) {
+
+  const content = [];
+  for (const t of Object.values(tiles)) {
+    let amount = Math.floor(Math.random() * 24);
+    content.push(
+      <div key={t.name} className="w-15 h-5 flex items-center">
+        <div className="">
+          <HexGrid rows={1} columns={1} tiles={tiles} radius={18} tile={t} className="-mt-2" />
+        </div>
+        <span className="font-bold" style={{color: t.color}}>
+          {amount}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap w-32 items-center justify-between mr-4 gap-y-3">
+      {content}
+    </div>
+  );
+}
+
+
+function TileArea({tiles}) {
+
+  const spaces = [];
+  for (let i = 0; i < 5; i++) {
+    spaces.push(<TileSpace key={i} tiles={tiles} />);
+  }
+
+  const selectable = !true;
+  let extraStyle = '';
+  if (selectable) {
+    extraStyle = 'border border-2 border-white border-dashed';
+  }
+
+  return (
+    <div className="flex gap-4 items-center justify-center">
+      <TilesRemaining tiles={tiles} />
+      <div className={`relative flex gap-2 p-2 ${extraStyle}`}>
+        {spaces}
+        {selectable ? (
+          <p className="absolute -bottom-4 left-1/2 -translate-x-1/2 bg-white text-black px-2">
+            Select one group
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -30,6 +112,7 @@ function TileSet({tiles}) {
   for (let i = 0; i < 3; i++) {
     let tile = set[i];
     if (Math.random() < 0.5) tile = null;
+    tile = null; // XXX
     content.push(
       <div key={i} className="w-15 h-15">
         {tile ? (
@@ -56,7 +139,8 @@ function CardSet({tiles}) {
   const set = sample(Object.values(cards), Math.floor(Math.random() * 5));
   const content = [];
   for (let i = 0; i < 4; i++) {
-    const card = set[i];
+    let card = set[i];
+    card = null; // XXX
     content.push(
       <div key={i} className="">
         {card ? <Card tiles={tiles} card={card} /> : <EmptyCard message="Card slot available" white />}
@@ -74,7 +158,7 @@ function CardSet({tiles}) {
 
 function Board({tiles}) {
 
-  const landBoard = true;
+  const landBoard = !true;
 
   let rows = landBoard ? 9 : 7;
   let columns = landBoard ? 5 : 7;
@@ -104,30 +188,11 @@ function Board({tiles}) {
 function Page({tiles}) {
   if (!tiles) return null;
 
-  const spaces = [];
-  for (let i = 0; i < 5; i++) {
-    spaces.push(<TileSpace key={i} tiles={tiles} />);
-  }
-
-  const randomCards = [];
-  const randomCardsArray = shuffle(Object.values(cards)).slice(0, 5);
-  // const randomCardsArray = Object.values(cards).slice(-5);
-  for (const card of randomCardsArray) {
-    randomCards.push(
-      <Card key={card.name} tiles={tiles} card={card} />
-    );
-  }
-
   return (
     <div className="flex flex-col bg-[#dfcaaf]">
-      <div className="flex flex-col self-stretch bg-[#3c3523] justify-center items-center gap-4 py-4">
-        <div className="flex gap-2">
-          {randomCards}
-        </div>
-
-        <div className="flex gap-5">
-          {spaces}
-        </div>
+      <div className="flex flex-col self-stretch bg-[#3c3523] justify-center items-center gap-1 py-2">
+        <CardArea tiles={tiles} />
+        <TileArea tiles={tiles} />
       </div>
 
       <div className="flex justify-center items-center py-4 gap-4">

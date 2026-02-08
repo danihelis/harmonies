@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { shuffle, choice } from './utils.js';
 
 export function HexGrid({tiles, rows, columns, radius = 40, className,
-    gridBackground, gridColor, fill, randomize, card}) {
+    gridBackground, gridColor, tile, fill, randomize, card}) {
 
   const ref = useRef(null);
 
@@ -175,7 +175,10 @@ export function HexGrid({tiles, rows, columns, radius = 40, className,
       }
     }
 
-    if (card) {
+    if (tile) {
+        drawTile({tile: tile, row: 0, column: 0});
+    }
+    else if (card) {
       for (const g of card.grid) {
         drawTile({...g, aligned: true});
       }
