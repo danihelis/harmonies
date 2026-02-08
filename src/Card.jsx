@@ -2,6 +2,21 @@ import { useState, useRef, useEffect } from 'react';
 import { shuffle, choice } from './utils.js';
 import { HexGrid } from './HexGrid.jsx';
 
+
+export function EmptyCard({message, white, className}) {
+
+  let extraStyle = '';
+  if (white) {
+    extraStyle = 'border-white text-white';
+  }
+
+  return (
+    <div className={`flex flex-col justify-center items-center w-45 h-46 border border-dashed relative rounded rounded-lg ${extraStyle} ${className}`}>
+      <p>{message}</p>
+    </div>
+  );
+}
+
 export function Card({tiles, card}) {
   const tile = card.tile;
   const topBarGradient = `linear-gradient(to right, ${tile.color}, ${tile.shade})`;
@@ -24,7 +39,7 @@ export function Card({tiles, card}) {
 
   return (
     <div
-      className="flex flex-col justify-center items-center w-45 relative rounded rounded-lg shadow-sm/90"
+      className="flex flex-col justify-center items-center w-45 relative rounded rounded-lg shadow-sm"
       style={{background: cardGradient}}
     >
       <div

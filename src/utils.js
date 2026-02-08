@@ -15,3 +15,17 @@ export function choice(array) {
   const index = Math.floor(Math.random() * array.length);
   return array[index];
 }
+
+
+export function sample(array, size, repeated = false) {
+  if (repeated) {
+    const values = [];
+    for (let i = 0; i < size; i++) {
+      values.push(choice(array));
+    }
+    return values;
+  }
+  else {
+    return shuffle(array).slice(0, size);
+  }
+}
