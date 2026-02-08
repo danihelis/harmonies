@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { shuffle, choice } from './utils.js';
 
 export function HexGrid({tiles, rows, columns, radius = 40, className,
-    fill, randomize, card}) {
+    gridBackground, gridColor, fill, randomize, card}) {
 
   const ref = useRef(null);
 
@@ -32,7 +32,9 @@ export function HexGrid({tiles, rows, columns, radius = 40, className,
     return {x: originX + column * deltaX, y: originY + row * deltaY};
   };
 
-  const drawCell = (cell, fillWhite) => {
+  const drawCell = (cell) => {
+    if (!(gridBackground || gridColor)) return;
+
     const center = getCellCenter(cell);
     const polygon = [
       {x: center.x - radius / 2, y: center.y - shortRadius},
@@ -49,15 +51,15 @@ export function HexGrid({tiles, rows, columns, radius = 40, className,
     for (const {x, y} of polygon) {
       ctx.lineTo(x, y);
     }
-    if (fillWhite) {
-      ctx.fillStyle = '#ffffff';
+
+    if (gridBackground) {
+      ctx.fillStyle = gridBackground;
       ctx.fill();
     }
-    if (!fillWhite) {
-      ctx.strokeStyle = '#e5d6c3';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
+
+    ctx.strokeStyle = gridColor || gridBackground;
+    ctx.lineWidth = 2;
+    ctx.stroke();
   };
 
   const drawTile = ({tile, row, column, height = 0, aligned = false}) => {
@@ -169,8 +171,15 @@ export function HexGrid({tiles, rows, columns, radius = 40, className,
         if (card && !card.grid.some(g => g.row === r && g.column === c)) {
           continue;
         }
-        drawCell(pos, !!card);
+        drawCell(pos);
       }
+    }
+
+    if (card) {
+      for (const g of card.grid) {
+        drawTile({...g, aligned: true});
+      }
+      drawAnimal({...card.animal, aligned: true});
     }
 
     if (randomize) {
@@ -214,12 +223,6 @@ export function HexGrid({tiles, rows, columns, radius = 40, className,
       for (const p of array) {
         drawTile({tile: choice(tileset), ...p});
       }
-    }
-    else if (card) {
-      for (const g of card.grid) {
-        drawTile({...g, aligned: true});
-      }
-      if (card.animal) drawAnimal({...card.animal, aligned: true});
     }
   };
 

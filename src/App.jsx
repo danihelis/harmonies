@@ -13,16 +13,51 @@ function Header({}) {
 }
 
 
+function TileSpace({tiles}) {
+
+  return (
+    <div className="flex justify-center items-center bg-[#897243] rounded-full w-32 h-32">
+      <HexGrid rows={3} columns={2} tiles={tiles} radius={32} fill noBackground className="-mt-4 ml-3" />
+    </div>
+  );
+}
+
+
+function Board({tiles}) {
+
+  const landBoard = !true;
+
+  let rows = landBoard ? 9 : 7;
+  let columns = landBoard ? 5 : 7;
+  let boardColor = landBoard ? '#a7865b' : '#649083';
+  let gridCellColor = landBoard ? '#ebcb9a' : '#faebce';
+
+  return (
+    <div
+      className="flex justify-center items-center w-120 h-100 rounded-4xl shadow-lg"
+      style={{background: boardColor}}
+    >
+      <HexGrid
+        rows={rows}
+        columns={columns}
+        tiles={tiles}
+        radius={40}
+        gridColor={boardColor}
+        gridBackground={gridCellColor}
+        className="-mt-4"
+        norandomize
+      />
+    </div>
+  );
+}
+
+
 function Page({tiles}) {
   if (!tiles) return null;
 
-  const choices = [];
+  const spaces = [];
   for (let i = 0; i < 5; i++) {
-    choices.push(
-      <div key={i} className="">
-        <HexGrid rows={3} columns={2} fill tiles={tiles} radius={35} />
-      </div>
-    );
+    spaces.push(<TileSpace key={i} tiles={tiles} />);
   }
 
   const randomCards = [];
@@ -35,14 +70,20 @@ function Page({tiles}) {
   }
 
   return (
-    <div className="flex flex-col flex-grow justify-center items-center gap-5">
-      <div className="flex gap-2">
-        {randomCards}
+    <div className="flex flex-col">
+      <div className="flex flex-col self-stretch bg-[#3c3523] justify-center items-center gap-4 py-4">
+        <div className="flex gap-2">
+          {randomCards}
+        </div>
+
+        <div className="flex gap-5">
+          {spaces}
+        </div>
       </div>
-      <div className="flex gap-5">
-        {choices}
+
+      <div className="flex justify-center bg-[#dfcaaf] py-4">
+        <Board tiles={tiles} />
       </div>
-      <HexGrid rows={9} columns={5} tiles={tiles} radius={40} randomize />
     </div>
   );
 }
@@ -56,11 +97,8 @@ export default function App() {
   }, []);
 
   return (
-    <div className="flex justify-center bg-gray-100">
-      <div className="flex-grow flex flex-col max-w-[1024px] max-h-dvh h-dvh bg-white">
-        <Header />
-        {tiles && <Page tiles={tiles} />}
-      </div>
+    <div className="flex flex-col items-stretch w-full">
+      {tiles && <Page tiles={tiles} />}
     </div>
   );
 }

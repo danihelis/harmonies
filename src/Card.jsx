@@ -24,7 +24,7 @@ export function Card({tiles, card}) {
 
   return (
     <div
-      className="flex flex-col justify-center items-center w-45 relative rounded rounded-lg"
+      className="flex flex-col justify-center items-center w-45 relative rounded rounded-lg shadow-sm/90"
       style={{background: cardGradient}}
     >
       <div
@@ -35,8 +35,15 @@ export function Card({tiles, card}) {
         <img className="flex-shrink w-[20px] h-[18px] mr-1" src={tile.imageSrc} />
       </div>
 
-      <div className="h-30 p-1 flex items-center justify-center">
-        <HexGrid rows={card.rows} columns={card.columns} tiles={tiles} radius={20} card={card} />
+      <div className="h-28 -mt-1 p-1 flex items-center justify-center">
+        <HexGrid
+          rows={card.rows}
+          columns={card.columns}
+          tiles={tiles}
+          radius={20}
+          card={card}
+          gridBackground={'#ffffff'}
+        />
       </div>
 
       <div className="flex justify-end gap-2 self-stretch rounded-b-lg pb-2 pr-1 mt-2" style={{background: tile.color}}>
