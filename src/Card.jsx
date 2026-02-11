@@ -1,6 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
-import { shuffle, choice } from './utils.js';
 import { HexGrid } from './HexGrid.jsx';
+import { Button, SelectablePanel } from './Reusable.jsx';
+import { shuffle, choice, sample } from './utils.js';
+
+import cards from './data/cards.js'; // TODO add to assets instead
 
 
 export function EmptyCard({message, white, className}) {
@@ -64,6 +67,47 @@ export function Card({tiles, card}) {
       <div className="flex justify-end gap-2 self-stretch rounded-b-lg pb-2 pr-1 mt-2" style={{background: tile.color}}>
         {pointItems}
       </div>
+    </div>
+  );
+}
+
+
+export function BuyCardsArea({tiles}) {
+  const randomCards = [];
+  const randomCardsArray = sample(Object.values(cards), 5);
+  for (const card of randomCardsArray) {
+    randomCards.push(
+      <Card key={card.name} tiles={tiles} card={card} />
+    );
+  }
+
+  return (
+    <SelectablePanel message="Select up to one card">
+      <div className="relative flex gap-2">
+        {randomCards}
+      </div>
+    </SelectablePanel>
+  );
+}
+
+
+export function PlayerCardsArea({tiles}) {
+
+  const set = sample(Object.values(cards), Math.floor(Math.random() * 5));
+  const content = [];
+  for (let i = 0; i < 4; i++) {
+    let card = set[i];
+    card = null; // XXX
+    content.push(
+      <div key={i} className="">
+        {card ? <Card tiles={tiles} card={card} /> : <EmptyCard message="" white />}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-2 justify-center items-center gap-4 p-4 bg-[#c4af99] rounded-xl">
+      {content}
     </div>
   );
 }
