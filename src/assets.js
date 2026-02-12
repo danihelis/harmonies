@@ -1,4 +1,5 @@
 import tiles from './data/tiles.js';
+import cards from './data/cards.js';
 
 const loadImage = (src) => {
   return new Promise((resolve, reject) => {
@@ -14,5 +15,5 @@ export async function loadAssets() {
   const promises = Object.values(tiles)
     .map(tile => loadImage(tile.imageSrc).then(img => tile.image = img));
   await Promise.all(promises);
-  return tiles;
+  return {tiles: tiles, cards: cards};
 }

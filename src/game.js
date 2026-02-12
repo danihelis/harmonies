@@ -1,0 +1,106 @@
+import { useState, useRef, useEffect } from 'react';
+import { shuffle, choice, sample } from './utils.js';
+
+/** The board hex grid uses the following coordinate scheme:
+  * - even columns have only even rows
+  * - odd columns have only odd rows
+  *
+  * Therefore, a coordinate (X,Y) is valid only is X % 2 == Y % 2.
+  *
+  * The adjacent coordinates of (X,Y) are:
+  *     (X, Y ± 2)
+  *     (X ± 1, Y ± 1)
+  *
+  * The number of cells in a X by Y hex grid is:
+  *     ceil(X * Y / 2)
+  */
+
+const BOARD_DIMENSION = {
+  A: [9, 5],
+  B: [7, 7],
+};
+
+
+export class Game {
+
+  constructor(assets, data) {
+    this.assets = assets;
+    this.data = data;
+  }
+
+  exportData() {
+    return {...this.data};
+  }
+
+  newGame() {
+    this.data = {};
+    this.data.board = 'A';
+
+    this.data.pouch = Object.entries(this.assets.tiles).reduce(
+      (obj, [key, tile]) => ({...obj, [key]: tile.count}), {});
+    this.data.tilespaces = [];
+    for (let i = 0; i < 5; i++) {
+      this.fillTileSpace(i);
+    }
+
+    this.data.drawpile = Object.keys(this.assets.cards);
+    this.data.cardspaces = sample(this.data.drawpile, 5);
+
+    this.data.numberplayers = 1;
+    this.data.players = [];
+    for (let i = 0; i < this.data.numberplayers; i++) {
+      this.data.players.push({board: this.createBoard(), cards: []});
+    }
+  }
+
+  drawTile() {
+    const available = Object.values(this.data.pouch).reduce((a, v) => a + v, 0);
+    if (!available) throw new Error('no tile available to draw');
+
+    let index = Math.floor(Math.random() * available);
+    for (const [tile, count] of Object.entries(this.data.pouch)) {
+      if (index < count) {
+        this.data.pouch[tile]--;
+        return tile;
+      }
+      index -= count;
+    }
+    throw new Error('no tile has been drawn');
+  }
+
+  fillTileSpace(index) {
+    if (index < 0 || index >= 5) throw new Error('invalid tilespace index');
+    if (this.data.tilespaces[index]?.length) {
+      throw new Error('tilespace is not empty');
+    }
+
+    this.data.tilespaces[index] = [];
+    for (let i = 0; i < 3; i++) {
+      this.data.tilespaces[index].push(this.drawTile());
+    }
+  }
+
+  get rows() {
+    if (!(this.data.board in BOARD_DIMENSION)) {
+      throw new Error('board is not defined');
+    }
+    return BOARD_DIMENSION[this.data.board][0];
+  }
+
+  get columns() {
+    if (!(this.data.board in BOARD_DIMENSION)) {
+      throw new Error('board is not defined');
+    }
+    return BOARD_DIMENSION[this.data.board][1];
+  }
+
+  createBoard() {
+    const board = {};
+    for (let column = 0; column < this.columns; column++) {
+      for (let row = column % 2; row < this.rows; row += 2) {
+        board[`${row},${column}`] = [];
+      }
+    }
+    return board;
+  }
+}

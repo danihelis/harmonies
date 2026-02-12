@@ -5,12 +5,13 @@ import { Card, EmptyCard, BuyCardsArea, PlayerCardsArea } from './Card.jsx';
 import { TilesRemaining, BuyTilesArea, PlayerTilesArea } from './Tile.jsx';
 import { Button, SelectablePanel } from './Reusable.jsx';
 import { Board } from './Board.jsx';
-import { loadAssets } from './Assets.js';
-import cards from './data/cards.js';
+
+import { loadAssets } from './assets.js';
+import { Game } from './game.js';
+import { useLocalStorage } from './storage.js';
 
 
-function Page({tiles}) {
-  if (!tiles) return null;
+function Page({game, update}) {
 
   return (
     <div className="flex flex-col justify-center items-center bg-[#dfcaaf] min-h-screen">
@@ -19,20 +20,20 @@ function Page({tiles}) {
       <div className="flex self-stretch bg-[#3c3523] justify-center items-center p-2">
         <SelectablePanel message="Select tiles or one card">
           <div className="relative flex flex-col justify-center items-center">
-            <BuyCardsArea tiles={tiles} />
-            <BuyTilesArea tiles={tiles} />
+            <BuyCardsArea tiles={game.assets.tiles} />
+            <BuyTilesArea tiles={game.assets.tiles} />
           </div>
         </SelectablePanel>
       </div>
 
       <div className="flex justify-center items-center gap-4 my-2">
-        <PlayerCardsArea tiles={tiles} />
-        <Board tiles={tiles} />
+        <PlayerCardsArea tiles={game.assets.tiles} />
+        <Board tiles={game.assets.tiles} />
       </div>
 
       <div className="flex justify-center items-center gap-10">
         <Button label="Undo" />
-        <PlayerTilesArea tiles={tiles} />
+        <PlayerTilesArea tiles={game.assets.tiles} />
         <Button label="End turn" disabled />
       </div>
 
@@ -43,15 +44,32 @@ function Page({tiles}) {
 
 
 export default function App() {
-  const [tiles, setTiles] = useState(null);
+  const [assets, setAssets] = useState();
+  const [game, setGame] = useState();
+  const [data, setData] = useLocalStorage('game-data');
 
   useEffect(() => {
-    loadAssets().then(tiles => setTiles(tiles));
+    loadAssets().then(assets => setAssets(assets));
   }, []);
+
+  useEffect(() => {
+    if (!assets) return;
+    const game = new Game(assets, data);
+    if (!game.data) {
+      game.newGame(); // create internal data
+      setData(game.exportData());
+    } else {
+      setGame(game);
+    }
+  }, [data, assets]);
+
+  const update = () => setData(game.exportData());
 
   return (
     <div className="flex flex-col items-stretch w-full bg-[#dfcaaf]">
-      {tiles && <Page tiles={tiles} />}
+      {game?.assets && game?.data ? (
+        <Page game={game} update={update} />
+      ) : null}
     </div>
   );
 }
