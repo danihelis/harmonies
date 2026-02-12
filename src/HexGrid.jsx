@@ -1,10 +1,22 @@
 import { useState, useRef, useEffect } from 'react';
 import { shuffle, choice } from './utils.js';
 
-export function HexGrid({tiles, rows, columns, radius = 40, className,
-    gridBackground, gridColor, tile, fill, randomize, card}) {
+export function HexGrid({assets, rows, columns, radius = 40, className,
+    gridBackground, gridColor, tile, tiles, card, randomize}) {
 
   const ref = useRef(null);
+
+  if (tile) {
+    tiles = [tile];
+    rows = 1;
+    columns = 1;
+  } else if (tiles) {
+    rows = 3;
+    columns = 2;
+  } else if (card) {
+    rows = card.rows;
+    columns = card.columns;
+  }
 
   const shortRadius = Math.sqrt(3) / 2 * radius;
   const deltaX = radius * 3 / 2;
@@ -27,7 +39,7 @@ export function HexGrid({tiles, rows, columns, radius = 40, className,
 
   const getCellCenter = ({row, column}) => {
     if (row % 2 !== column % 2) {
-      throw new Error(`Invalid coordenation: {row: ${row}, column: ${column}}`);
+      throw new Error(`Invalid coordenate: {row: ${row}, column: ${column}}`);
     }
     return {x: originX + column * deltaX, y: originY + row * deltaY};
   };
@@ -68,6 +80,9 @@ export function HexGrid({tiles, rows, columns, radius = 40, className,
     const dy = height * (tileHeight + 0.5 * tileHeight) * -1;
     let dx = height * (Math.random() - 0.5) * 0.2 * radius;
     if (aligned) dx = 0;
+
+    if (!(tile in assets.tiles)) throw new Error(`tile not found: ${tile}`);
+    tile = assets.tiles[tile];
 
     const ctx = getContext();
     ctx.beginPath();
@@ -158,6 +173,40 @@ export function HexGrid({tiles, rows, columns, radius = 40, className,
     fillFace([0, 3, 4, 5], '#ec8546');
   };
 
+  const randomizeGrid = (positions) => {
+    const array = shuffle(positions).slice(0,
+      positions.length - Math.floor(Math.random() * 3));
+    array.sort((a, b) => a.row - b.row);
+
+    for (const p of array) {
+      const type = Math.floor(Math.random() * Object.keys(assets.tiles).length);
+
+      let height = Math.floor(Math.random() * 3);
+      if (type == 0 || type == 3) height = 0;
+      else if (type == 1 || type == 5) height = Math.min(height, 1);
+
+      for (let h = 0; h <= height; h++) {
+        let tile = assets.tiles.field;
+        switch (type) {
+          case 1: tile = assets.tiles.wood; break;
+          case 2: tile = (h < height ? assets.tiles.wood : assets.tiles.tree); break;
+          case 3: tile = assets.tiles.water; break;
+          case 4: tile = assets.tiles.mountain; break;
+          case 5:
+            tile = assets.tiles.building;
+            if (h < height) {
+              let sec = Math.floor(Math.random() * 3);
+              tile = sec == 0 ? assets.tiles.mountain : sec == 1 ? assets.tiles.wood : tile;
+            }
+            break;
+        }
+        drawTile({tile: tile, height: h, ...p});
+      }
+
+      if (type !== 1 && Math.random() < 0.5) drawAnimal({height: height, ...p});
+    }
+  };
+
   const drawGrid = () => {
     const ctx = getContext();
 
@@ -175,63 +224,23 @@ export function HexGrid({tiles, rows, columns, radius = 40, className,
       }
     }
 
-    if (tile) {
-        drawTile({tile: tile, row: 0, column: 0});
-    }
-    else if (card) {
+    if (tiles) {
+      for (const [index, tile] of tiles.entries()) {
+        drawTile({tile: tile, ...positions[index]});
+      }
+    } else if (card) {
       for (const g of card.grid) {
         drawTile({...g, aligned: true});
       }
       drawAnimal({...card.animal, aligned: true});
-    }
-
-    if (randomize) {
-      const array = shuffle(positions).slice(0,
-        positions.length - Math.floor(Math.random() * 3));
-      array.sort((a, b) => a.row - b.row);
-      for (const p of array) {
-        const type = Math.floor(Math.random() * Object.keys(tiles).length);
-
-        let height = Math.floor(Math.random() * 3);
-        if (type == 0 || type == 3) height = 0;
-        else if (type == 1 || type == 5) height = Math.min(height, 1);
-
-        for (let h = 0; h <= height; h++) {
-          let tile = tiles.field;
-          switch (type) {
-            case 1: tile = tiles.wood; break;
-            case 2: tile = (h < height ? tiles.wood : tiles.tree); break;
-            case 3: tile = tiles.water; break;
-            case 4: tile = tiles.mountain; break;
-            case 5:
-              tile = tiles.building;
-              if (h < height) {
-                let sec = Math.floor(Math.random() * 3);
-                tile = sec == 0 ? tiles.mountain : sec == 1 ? tiles.wood : tile;
-              }
-              break;
-          }
-          drawTile({tile: tile, height: h, ...p});
-        }
-
-        if (type !== 1 && Math.random() < 0.5) {
-          drawAnimal({height: height, ...p});
-        }
-      }
-    }
-    else if (fill) {
-      const array = shuffle(positions);
-      array.sort((a, b) => a.row - b.row);
-      const tileset = Object.values(tiles);
-      for (const p of array) {
-        drawTile({tile: choice(tileset), ...p});
-      }
+    } else if (randomize) {
+      randomizeGrid(positions);
     }
   };
 
   useEffect(() => {
-    if (tiles) drawGrid();
-  }, [tiles, rows, columns, radius, className]);
+    if (assets) drawGrid();
+  }, [assets, rows, columns, radius, className]);
 
   return (
     <canvas

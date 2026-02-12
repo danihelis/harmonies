@@ -1,5 +1,3 @@
-import tiles from './tiles.js';
-
 const cards = {
   vulture: {
     name: 'Vulture', tile: 'mountain', points: [5, 11],
@@ -288,12 +286,5 @@ const cards = {
     ],
   },
 };
-
-for (const c of Object.values(cards)) {
-  c.tile = tiles[c.tile];
-  for (const g of Object.values(c.grid)) {
-    g.tile = tiles[g.tile];
-  }
-}
 
 export default cards;

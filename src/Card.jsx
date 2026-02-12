@@ -22,8 +22,7 @@ export function EmptyCard({message, white, className}) {
 
 export function Card({assets, card}) {
   card = assets.cards[card];
-
-  const tile = card.tile;
+  const tile = assets.tiles[card.tile];
   const topBarGradient = `linear-gradient(to right, ${tile.color}, ${tile.shade})`;
   const cardGradient = `linear-gradient(to bottom, #ffffff, #c4af99)`;
 
@@ -56,14 +55,7 @@ export function Card({assets, card}) {
       </div>
 
       <div className="h-28 -mt-1 p-1 flex items-center justify-center">
-        <HexGrid
-          rows={card.rows}
-          columns={card.columns}
-          tiles={assets.tiles}
-          radius={20}
-          card={card}
-          gridBackground={'#ffffff'}
-        />
+        <HexGrid assets={assets} radius={20} card={card} gridBackground={'#ffffff'} />
       </div>
 
       <div className="flex justify-end gap-2 self-stretch rounded-b-lg pb-2 pr-1 mt-2" style={{background: tile.color}}>
@@ -74,16 +66,16 @@ export function Card({assets, card}) {
 }
 
 
-export function CardSpaces({game, tiles}) {
+export function CardSpaces({game}) {
 
   return (
     <SelectablePanel message="Select up to one card">
       <div className="relative flex gap-2">
-        {game.data.cardspaces.entries().map(([index, card]) => card ? (
+        {game.data.cardspaces.map((card, index) => card ? (
           <Card key={card} assets={game.assets} card={card} />
         ) : (
           <EmptyCard key={index} message="" white />
-        )).toArray()}
+        ))}
       </div>
     </SelectablePanel>
   );
