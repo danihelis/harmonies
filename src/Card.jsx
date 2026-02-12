@@ -20,7 +20,9 @@ export function EmptyCard({message, white, className}) {
   );
 }
 
-export function Card({tiles, card}) {
+export function Card({assets, card}) {
+  card = assets.cards[card];
+
   const tile = card.tile;
   const topBarGradient = `linear-gradient(to right, ${tile.color}, ${tile.shade})`;
   const cardGradient = `linear-gradient(to bottom, #ffffff, #c4af99)`;
@@ -57,7 +59,7 @@ export function Card({tiles, card}) {
         <HexGrid
           rows={card.rows}
           columns={card.columns}
-          tiles={tiles}
+          tiles={assets.tiles}
           radius={20}
           card={card}
           gridBackground={'#ffffff'}
@@ -72,19 +74,16 @@ export function Card({tiles, card}) {
 }
 
 
-export function BuyCardsArea({tiles}) {
-  const randomCards = [];
-  const randomCardsArray = sample(Object.values(cards), 5);
-  for (const card of randomCardsArray) {
-    randomCards.push(
-      <Card key={card.name} tiles={tiles} card={card} />
-    );
-  }
+export function CardSpaces({game, tiles}) {
 
   return (
     <SelectablePanel message="Select up to one card">
       <div className="relative flex gap-2">
-        {randomCards}
+        {game.data.cardspaces.entries().map(([index, card]) => card ? (
+          <Card key={card} assets={game.assets} card={card} />
+        ) : (
+          <EmptyCard key={index} message="" white />
+        )).toArray()}
       </div>
     </SelectablePanel>
   );

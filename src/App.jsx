@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { shuffle, choice, sample } from './utils.js';
 import { HexGrid } from './HexGrid.jsx';
-import { Card, EmptyCard, BuyCardsArea, PlayerCardsArea } from './Card.jsx';
+import { Card, EmptyCard, CardSpaces, PlayerCardsArea } from './Card.jsx';
 import { TilesRemaining, BuyTilesArea, PlayerTilesArea } from './Tile.jsx';
 import { Button, SelectablePanel } from './Reusable.jsx';
 import { Board } from './Board.jsx';
@@ -20,7 +20,7 @@ function Page({game, update}) {
       <div className="flex self-stretch bg-[#3c3523] justify-center items-center p-2">
         <SelectablePanel message="Select tiles or one card">
           <div className="relative flex flex-col justify-center items-center">
-            <BuyCardsArea tiles={game.assets.tiles} />
+            <CardSpaces game={game} tiles={game.assets.tiles} />
             <BuyTilesArea tiles={game.assets.tiles} />
           </div>
         </SelectablePanel>

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { shuffle, choice, sample } from './utils.js';
+import { shuffle, choice, sample, draw } from './utils.js';
 
 /** The board hex grid uses the following coordinate scheme:
   * - even columns have only even rows
@@ -44,7 +44,7 @@ export class Game {
     }
 
     this.data.drawpile = Object.keys(this.assets.cards);
-    this.data.cardspaces = sample(this.data.drawpile, 5);
+    this.data.cardspaces = draw(this.data.drawpile, 5);
 
     this.data.numberplayers = 1;
     this.data.players = [];

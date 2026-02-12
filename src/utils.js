@@ -29,3 +29,8 @@ export function sample(array, size, repeated = false) {
     return shuffle(array).slice(0, size);
   }
 }
+
+
+export function draw(array, size) {
+  return shuffle(array).splice(0, size);
+}
