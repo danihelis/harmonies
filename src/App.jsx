@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { shuffle, choice, sample } from './utils.js';
 import { HexGrid } from './HexGrid.jsx';
-import { Card, EmptyCard, CardSpaces, PlayerCardsArea } from './Card.jsx';
+import { Card, EmptyCard, CardSpaces, PlayerCards } from './Card.jsx';
 import { TilesRemaining, TileSpaces, PlayerTilesArea } from './Tile.jsx';
 import { Button, SelectablePanel } from './Reusable.jsx';
 import { Board } from './Board.jsx';
@@ -13,26 +13,34 @@ import { useLocalStorage } from './storage.js';
 
 function Page({game, update}) {
 
+  const handleUndo = () => {
+    game.undo();
+    update();
+  };
+
   return (
     <div className="flex flex-col justify-center items-center bg-[#dfcaaf] min-h-screen">
       <div className="flex flex-grow self-stretch bg-[#3c3523] " />
 
       <div className="flex self-stretch bg-[#3c3523] justify-center items-center p-2">
-        <SelectablePanel message="Select tiles or one card">
+        <SelectablePanel
+          message="Select tiles or one card"
+          selectable={!game.state.tileschosen && !game.state.cardchosen && false}
+        >
           <div className="relative flex flex-col justify-center items-center">
-            <CardSpaces game={game} />
+            <CardSpaces game={game} update={update} />
             <TileSpaces game={game} tiles={game.assets.tiles} />
           </div>
         </SelectablePanel>
       </div>
 
       <div className="flex justify-center items-center gap-4 my-2">
-        <PlayerCardsArea tiles={game.assets.tiles} />
+        <PlayerCards game={game} update={update} />
         <Board tiles={game.assets.tiles} />
       </div>
 
       <div className="flex justify-center items-center gap-10">
-        <Button label="Undo" />
+        <Button label="Undo" disabled={!game.state.actions.length} onClick={handleUndo} />
         <PlayerTilesArea tiles={game.assets.tiles} />
         <Button label="End turn" disabled />
       </div>

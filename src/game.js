@@ -32,6 +32,14 @@ export class Game {
     return {...this.data};
   }
 
+  get state() {
+    return this.data?.state;
+  }
+
+  get player() {
+    return this.data?.players?.[this.data?.currentplayer];
+  }
+
   newGame() {
     this.data = {};
     this.data.board = 'A';
@@ -51,6 +59,14 @@ export class Game {
     for (let i = 0; i < this.data.numberplayers; i++) {
       this.data.players.push({board: this.createBoard(), cards: []});
     }
+    this.data.currentplayer = 0;
+
+    this.data.state = {
+      tileschosen: null,
+      cardchosen: null,
+      tiles: null,
+      actions: [],
+    };
   }
 
   drawTile() {
@@ -102,5 +118,33 @@ export class Game {
       }
     }
     return board;
+  }
+
+  undo() {
+    if (!this.state.actions.length) throw new Error('action stack is empty');
+
+    const last = this.state.actions.pop();
+    for (const [key, value] of Object.entries(last)) {
+      switch (key) {
+        case 'cardspace':
+          const [card, index] = value;
+          this.state.cardchosen = null;
+          this.player.cards.pop();
+          this.data.cardspaces[index] = card;
+          break;
+      }
+    }
+  }
+
+  selectCardSpace(card) {
+    let index = this.data.cardspaces.indexOf(card);
+    if (index < 0) throw new Error(`invalid card: ${card}`);
+    if (this.state.cardchosen) throw new Error('player already got a card');
+    if (this.player.cards.length >= 4) throw new Error('player has 4 cards');
+
+    this.state.actions.push({cardspace: [card, index]});
+    this.state.cardchosen = card;
+    this.player.cards.push(card);
+    this.data.cardspaces[index] = null;
   }
 }

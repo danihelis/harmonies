@@ -11,7 +11,7 @@ export function Button({label, onClick, disabled, className}) {
     <button
       className={`px-4 p-2 rounded text-lg uppercase shadow-md/15 ${extraStyle} ${className}`}
       onClick={() => !disabled && onClick && onClick()}
-      disabled
+      disabled={disabled}
     >
       {label}
     </button>

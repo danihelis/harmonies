@@ -35,10 +35,15 @@ function EachTileSpace({assets, tiles}) {
 
 export function TileSpaces({game}) {
 
+  const selectable = !game.state.tileschosen;
+
   return (
     <div className="flex gap-4 items-center justify-center">
       <TilesRemaining game={game} />
-      <SelectablePanel message="Select one group">
+      <SelectablePanel
+        message="Select one group"
+        selectable={selectable && game.state.cardchosen && false}
+      >
         <div className="flex gap-2">
           {game.data.tilespaces.map((tiles, index) => (
             <EachTileSpace key={index} assets={game.assets} tiles={tiles} />
