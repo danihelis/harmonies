@@ -65,6 +65,7 @@ export class Game {
       tileschosen: null,
       cardchosen: null,
       tiles: [],
+      activetile: null,
       actions: [],
     };
   }
@@ -137,6 +138,7 @@ export class Game {
           this.state.tileschosen = null;
           this.state.tiles = [];
           this.data.tilespaces[tileIndex] = tiles;
+          this.state.activetile = null;
           break;
       }
     }
@@ -161,7 +163,16 @@ export class Game {
 
     this.state.actions.push({tilespace: [tiles, index]});
     this.state.tileschosen = tiles;
-    this.state.tiles = tiles;
+    this.state.tiles = [...tiles];
     this.data.tilespaces[index] = [];
+  }
+
+  selectActiveTile(index) {
+    if (this.state.activetile) this.state.activetile = null;
+    else {
+      let tile = this.state.tiles?.[index];
+      if (!tile) throw new Error(`invalid tile: ${index}`);
+      this.state.activetile = {tile: tile, index: index};
+    }
   }
 }

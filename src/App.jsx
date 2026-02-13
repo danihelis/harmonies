@@ -36,12 +36,12 @@ function Page({game, update}) {
 
       <div className="flex justify-center items-center gap-4 my-2">
         <PlayerCards game={game} update={update} />
-        <Board tiles={game.assets.tiles} />
+        <Board game={game} update={update} />
       </div>
 
       <div className="flex justify-center items-center gap-10">
         <Button label="Undo" disabled={!game.state.actions.length} onClick={handleUndo} />
-        <PlayerTiles game={game} />
+        <PlayerTiles game={game} update={update} />
         <Button label="End turn" disabled />
       </div>
 

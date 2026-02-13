@@ -4,14 +4,11 @@ import { Button, SelectablePanel } from './Reusable.jsx';
 import { shuffle, choice, sample } from './utils.js';
 
 
-export function Board({tiles}) {
+export function Board({game}) {
 
-  const landBoard = true;
-
-  let rows = landBoard ? 9 : 7;
-  let columns = landBoard ? 5 : 7;
-  let boardColor = landBoard ? '#a7865b' : '#649083';
-  let gridCellColor = landBoard ? '#ebcb9a' : '#faebce';
+  const landBoard = game.data.board === 'A';
+  const boardColor = landBoard ? '#a7865b' : '#649083';
+  const gridCellColor = landBoard ? '#ebcb9a' : '#faebce';
 
   return (
     <SelectablePanel dark message="Place tile on board" cancellable>
@@ -20,14 +17,14 @@ export function Board({tiles}) {
         style={{background: boardColor}}
       >
         <HexGrid
-          rows={rows}
-          columns={columns}
-          tiles={tiles}
+          assets={game.assets}
+          rows={game.rows}
+          columns={game.columns}
           radius={40}
           gridColor={boardColor}
           gridBackground={gridCellColor}
           className="-mt-4"
-          norandomize
+          selectable={game.state.activetile}
         />
       </div>
     </SelectablePanel>

@@ -3,9 +3,11 @@ import { shuffle, choice } from './utils.js';
 
 
 export function HexGrid({assets, rows, columns, radius = 40, className,
-    gridBackground, gridColor, tile, tiles, card, randomize}) {
+    gridBackground, gridColor, tile, tiles, card, randomize, selectable}) {
 
   const ref = useRef(null);
+  const highlightRef = useRef(null);
+  const [shapes, setShapes] = useState([]);
 
   if (tile) {
     tiles = [tile];
@@ -58,21 +60,23 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
       {x: center.x - radius / 1, y: center.y},
     ];
 
-    const ctx = getContext();
-    ctx.beginPath();
-    ctx.moveTo(polygon.at(-1).x, polygon.at(-1).y);
+    const path = new Path2D();
+    path.moveTo(polygon.at(-1).x, polygon.at(-1).y);
     for (const {x, y} of polygon) {
-      ctx.lineTo(x, y);
+      path.lineTo(x, y);
     }
 
+    const ctx = getContext();
     if (gridBackground) {
       ctx.fillStyle = gridBackground;
-      ctx.fill();
+      ctx.fill(path);
     }
 
     ctx.strokeStyle = gridColor || gridBackground;
     ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.stroke(path);
+
+    return path;
   };
 
   const drawTile = ({tile, row, column, height = 0, aligned = false}) => {
@@ -144,13 +148,15 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
 
     const ctx = getContext();
 
-    ctx.beginPath();
-    ctx.fillStyle = '#00000050';
-    ctx.ellipse(polygon[0].x + dx - radius * 0,
-      polygon[0].y + dy + shortRadius * 0.2,
-      factor * radius * 1.1, shortRadius * factor * 0.7,
-      0, Math.PI / 2, Math.PI * 3 / 2);
-    ctx.fill();
+    if (false) {
+      ctx.beginPath();
+      ctx.fillStyle = '#00000050';
+      ctx.ellipse(polygon[0].x + dx - radius * 0,
+        polygon[0].y + dy + shortRadius * 0.2,
+        factor * radius * 1.1, shortRadius * factor * 0.7,
+        0, Math.PI / 2, Math.PI * 3 / 2);
+      ctx.fill();
+    }
 
     const fillFace = (points, color) => {
       ctx.beginPath();
@@ -169,9 +175,9 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
       ctx.stroke();
     };
 
-     fillFace([0, 1, 2, 3], '#c26426');
-     fillFace([0, 5, 6, 1], '#9e430b');
-    fillFace([0, 3, 4, 5], '#ec8546');
+     fillFace([0, 1, 2, 3], '#c26426e0');
+     fillFace([0, 5, 6, 1], '#9e430be0');
+    fillFace([0, 3, 4, 5], '#ec8546e0');
   };
 
   const randomizeGrid = (positions) => {
@@ -187,17 +193,17 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
       else if (type == 1 || type == 5) height = Math.min(height, 1);
 
       for (let h = 0; h <= height; h++) {
-        let tile = assets.tiles.field;
+        let tile = 'field';
         switch (type) {
-          case 1: tile = assets.tiles.wood; break;
-          case 2: tile = (h < height ? assets.tiles.wood : assets.tiles.tree); break;
-          case 3: tile = assets.tiles.water; break;
-          case 4: tile = assets.tiles.mountain; break;
+          case 1: tile = 'wood'; break;
+          case 2: tile = (h < height ? 'wood' : 'tree'); break;
+          case 3: tile = 'water'; break;
+          case 4: tile = 'mountain'; break;
           case 5:
-            tile = assets.tiles.building;
+            tile = 'building';
             if (h < height) {
               let sec = Math.floor(Math.random() * 3);
-              tile = sec == 0 ? assets.tiles.mountain : sec == 1 ? assets.tiles.wood : tile;
+              tile = sec == 0 ? 'mountain' : sec == 1 ? 'wood' : tile;
             }
             break;
         }
@@ -221,9 +227,11 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
         if (card && !card.grid.some(g => g.row === r && g.column === c)) {
           continue;
         }
-        drawCell(pos);
+        pos.path = drawCell(pos);
       }
     }
+
+    setShapes(positions);
 
     if (tiles) {
       for (const [index, tile] of tiles.entries()) {
@@ -241,14 +249,56 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
 
   useEffect(() => {
     if (assets) drawGrid();
-  }, [assets, rows, columns, radius, className]);
+  }, [assets, rows, columns, radius]);
+
+  const getShapeUnderMouse = (event) => {
+    const rect = ref.current?.getBoundingClientRect();
+    const mouseX = event.clientX - rect.left;
+    const mouseY = event.clientY - rect.top;
+
+    const ctx = getContext();
+    for (const shape of shapes ?? []) {
+      if (ctx.isPointInPath(shape.path, mouseX, mouseY)) return shape;
+    }
+  };
+
+  const handleMouseMove = (event) => {
+    if (!selectable) return;
+
+    const ctx = highlightRef.current?.getContext("2d");
+    ctx.clearRect(0, 0, width, height);
+
+    const shape = getShapeUnderMouse(event);
+    if (!shape) return;
+
+    ctx.fillStyle = '#ffffff50';
+    ctx.strokeStyle = '#ffffff50';
+    ctx.lineWidth = 10;
+    // ctx.stroke(shape.path);
+    ctx.fill(shape.path);
+  };
 
   return (
-    <canvas
-      ref={ref}
-      className={className}
-      width={width}
-      height={height}
-    />
+    <div
+      className={`relative ${selectable ? 'cursor-pointer' : ''}`}
+      onMouseMove={handleMouseMove}
+      onMouseOut={handleMouseMove}
+    >
+      {selectable ? (
+        <canvas
+          key='highlightRef'
+          ref={highlightRef}
+          width={width}
+          height={height}
+          className={`absolute top-0 left-0 z-1 ${className}`}
+        />
+      ) : null}
+      <canvas
+        ref={ref}
+        className={className}
+        width={width}
+        height={height}
+      />
+    </div>
   );
 }

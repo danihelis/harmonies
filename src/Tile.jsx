@@ -61,7 +61,7 @@ export function TileSpaces({game, update}) {
         <div className="flex gap-2">
           {game.data.tilespaces.map((tiles, index) => (
             <EachTileSpace
-              key={tiles.join(',')}
+              key={`${index}:${tiles.join(',')}`}
               assets={game.assets}
               tiles={tiles}
               selectable={selectable}
@@ -77,11 +77,24 @@ export function TileSpaces({game, update}) {
 
 export function PlayerTiles({game, update}) {
 
+
+  const selectTile = (index) => {
+    game.selectActiveTile(index);
+    update();
+  };
+
   const content = [];
   for (let i = 0; i < 3; i++) {
     const tile = game.state.tiles?.[i];
+    const selectable = tile && (!game.state.activetile ||
+      game.state.activetile.index === i);
+    const extraStyle = selectable ? ' cursor-pointer ' : blurClass;
     content.push(
-      <div key={i} className="w-15 h-15">
+      <div
+        key={i}
+        className={`w-15 h-15 ${extraStyle}`}
+        onClick={() => selectable && selectTile(i)}
+      >
         {tile ? (
           <HexGrid assets={game.assets} radius={35} tile={tile} className="-mt-6 -ml-2" />
         ) : (
