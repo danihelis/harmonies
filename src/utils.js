@@ -34,3 +34,9 @@ export function sample(array, size, repeated = false) {
 export function draw(array, size) {
   return shuffle(array).splice(0, size);
 }
+
+
+export function pick(array) {
+  const drawn = draw(array, 1);
+  return drawn[0];
+}

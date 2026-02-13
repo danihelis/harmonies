@@ -18,6 +18,11 @@ function Page({game, update}) {
     update();
   };
 
+  const handleEndTurn = () => {
+    game.nextTurn();
+    update();
+  };
+
   return (
     <div className="flex flex-col justify-center items-center bg-[#dfcaaf] min-h-screen">
       <div className="flex flex-grow self-stretch bg-[#3c3523] " />
@@ -42,7 +47,7 @@ function Page({game, update}) {
       <div className="flex justify-center items-center gap-10">
         <Button label="Undo" disabled={!game.state.actions.length} onClick={handleUndo} />
         <PlayerTiles game={game} update={update} />
-        <Button label="End turn" disabled />
+        <Button label="End turn" disabled={!game.isTurnFinished()} onClick={handleEndTurn} />
       </div>
 
       <div className="flex flex-grow self-stretch" />

@@ -47,8 +47,10 @@ export function TileSpaces({game, update}) {
   const selectable = !game.state.tileschosen;
 
   const handleClick = (index) => {
-    game.selectTileSpace(index);
-    update();
+    if (selectable) {
+      game.selectTileSpace(index);
+      update();
+    }
   };
 
   return (

@@ -4,11 +4,18 @@ import { Button, SelectablePanel } from './Reusable.jsx';
 import { shuffle, choice, sample } from './utils.js';
 
 
-export function Board({game}) {
-
+export function Board({game, update}) {
   const landBoard = game.data.board === 'A';
   const boardColor = landBoard ? '#a7865b' : '#649083';
   const gridCellColor = landBoard ? '#ebcb9a' : '#faebce';
+
+  const handleClick = (position) => {
+    if (game.state.activetile) {
+      const success = game.placeTile(position);
+      console.log('placeTile', success);
+      if (success) update();
+    }
+  };
 
   return (
     <SelectablePanel dark message="Place tile on board" cancellable>
@@ -25,6 +32,8 @@ export function Board({game}) {
           gridBackground={gridCellColor}
           className="-mt-4"
           selectable={game.state.activetile}
+          onClick={handleClick}
+          board={game.player.board}
         />
       </div>
     </SelectablePanel>

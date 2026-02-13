@@ -1,13 +1,15 @@
 import { useState, useRef, useEffect } from 'react';
 import { shuffle, choice } from './utils.js';
+import { positionStrToObj } from './game.js';
 
 
 export function HexGrid({assets, rows, columns, radius = 40, className,
-    gridBackground, gridColor, tile, tiles, card, randomize, selectable}) {
+    gridBackground, gridColor, tile, tiles, card, board, randomize,
+    selectable, onClick}) {
 
   const ref = useRef(null);
   const highlightRef = useRef(null);
-  const [shapes, setShapes] = useState([]);
+  const [shapes, setShapes] = useState(null);
 
   if (tile) {
     tiles = [tile];
@@ -231,8 +233,6 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
       }
     }
 
-    setShapes(positions);
-
     if (tiles) {
       for (const [index, tile] of tiles.entries()) {
         drawTile({tile: tile, ...positions[index]});
@@ -242,14 +242,29 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
         drawTile({...g, aligned: true});
       }
       drawAnimal({...card.animal, aligned: true});
+    } else if (board) {
+      for (const [coord, stack] of Object.entries(board)) {
+        const pos = positionStrToObj(coord);
+        for (const [index, tile] of stack.entries()) {
+          drawTile({...pos, height: index, tile: tile, aligned: true});
+        }
+      }
     } else if (randomize) {
       randomizeGrid(positions);
     }
+
+    return positions;
   };
 
   useEffect(() => {
-    if (assets) drawGrid();
-  }, [assets, rows, columns, radius]);
+    if (assets) {
+      if (board) console.log('drawGrid with board');
+      const result = drawGrid();
+      if (!shapes) {
+        setShapes(result);
+      }
+    }
+  }, [assets, rows, columns, radius, tile, tiles, card, board, randomize]);
 
   const getShapeUnderMouse = (event) => {
     const rect = ref.current?.getBoundingClientRect();
@@ -278,11 +293,18 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
     ctx.fill(shape.path);
   };
 
+  const handleClick = (event) => {
+    if (!selectable) return;
+    const shape = getShapeUnderMouse(event);
+    if (shape && onClick) onClick(shape);
+  };
+
   return (
     <div
       className={`relative ${selectable ? 'cursor-pointer' : ''}`}
       onMouseMove={handleMouseMove}
       onMouseOut={handleMouseMove}
+      onClick={handleClick}
     >
       {selectable ? (
         <canvas

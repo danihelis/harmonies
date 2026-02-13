@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { shuffle, choice, sample, draw } from './utils.js';
+import { shuffle, choice, sample, draw, pick } from './utils.js';
 
 /** The board hex grid uses the following coordinate scheme:
   * - even columns have only even rows
@@ -21,6 +21,17 @@ const BOARD_DIMENSION = {
 };
 
 
+export function positionObjToStr({row, column}) {
+  return `${row},${column}`;
+}
+
+export function positionStrToObj(position) {
+  const parts = position.split(',');
+  if (parts.length !== 2) throw new Error(`invalid position: ${position}`);
+  return {row: parseInt(parts[0]), column: parseInt(parts[1])};
+}
+
+
 export class Game {
 
   constructor(assets, data) {
@@ -29,7 +40,7 @@ export class Game {
   }
 
   exportData() {
-    return {...this.data};
+    return structuredClone(this.data);
   }
 
   get state() {
@@ -61,6 +72,10 @@ export class Game {
     }
     this.data.currentplayer = 0;
 
+    this.resetState();
+  }
+
+  resetState() {
     this.data.state = {
       tileschosen: null,
       cardchosen: null,
@@ -115,7 +130,7 @@ export class Game {
     const board = {};
     for (let column = 0; column < this.columns; column++) {
       for (let row = column % 2; row < this.rows; row += 2) {
-        board[`${row},${column}`] = [];
+        board[positionObjToStr({row: row, column: column})] = [];
       }
     }
     return board;
@@ -133,12 +148,19 @@ export class Game {
           this.player.cards.pop();
           this.data.cardspaces[cardIndex] = card;
           break;
+
         case 'tilespace':
           const [tiles, tileIndex] = value;
           this.state.tileschosen = null;
           this.state.tiles = [];
           this.data.tilespaces[tileIndex] = tiles;
           this.state.activetile = null;
+          break;
+
+        case 'board':
+          this.state.tiles[value.activetile.index] = value.activetile.tile;
+          this.state.activetile = null;
+          this.player.board[value.coord].pop();
           break;
       }
     }
@@ -174,5 +196,67 @@ export class Game {
       if (!tile) throw new Error(`invalid tile: ${index}`);
       this.state.activetile = {tile: tile, index: index};
     }
+  }
+
+  validateTilePosition(board, tile, position) {
+    const coord = typeof position === 'string' ? position :
+      positionObjToStr(position);
+    const stack = board[coord];
+    if (!stack) return false;
+    if (stack.length === 0) return true;
+
+    if (tile === 'water' || tile === 'field') return false;
+    if (tile === 'building') {
+      return stack.length === 1 &&
+          ['building', 'mountain', 'wood'].includes(stack[0]);
+    }
+    if (tile === 'mountain') {
+      return stack.length <= 2 && stack.every(t => t === tile);
+    }
+    if (tile === 'wood') return stack.length === 1 && stack[0] === tile;
+    if (tile === 'tree') {
+      return stack.length <= 2 && stack.every(t => t === 'wood');
+    }
+    return false;
+  }
+
+  placeTile(position) {
+    const coord = positionObjToStr(position);
+    const board = this.player.board;
+    if (!this.state.activetile) throw new Error('no tile is selected');
+    if (!(coord in board)) throw new Error(`invalid position: ${position}`);
+
+    if (!this.validateTilePosition(board, this.state.activetile.tile, coord)) {
+      return false;
+    }
+
+    this.state.actions.push({
+      board: {activetile: this.state.activetile, coord: coord},
+    });
+    this.state.tiles[this.state.activetile.index] = null;
+    board[coord].push(this.state.activetile.tile);
+    this.state.activetile = null;
+    return true;
+  }
+
+  isTurnFinished() {
+    return this.state.tileschosen && this.state.tiles.every(t => t === null);
+  }
+
+  nextTurn() {
+    if (!this.isTurnFinished()) throw new Error('turn has not finished yet');
+
+    for (const [index, card] of this.data.cardspaces.entries()) {
+      if (!card) this.data.cardspaces[index] = pick(this.data.drawpile);
+    }
+
+    for (const [index, tiles] of this.data.tilespaces.entries()) {
+      if (!tiles || !tiles.length) this.fillTileSpace(index);
+    }
+
+    this.data.currentplayer = (this.data.currentplayer + 1) %
+      this.data.numberplayers;
+
+    this.resetState();
   }
 }
