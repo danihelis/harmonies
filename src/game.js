@@ -64,7 +64,7 @@ export class Game {
     this.data.state = {
       tileschosen: null,
       cardchosen: null,
-      tiles: null,
+      tiles: [],
       actions: [],
     };
   }
@@ -127,10 +127,16 @@ export class Game {
     for (const [key, value] of Object.entries(last)) {
       switch (key) {
         case 'cardspace':
-          const [card, index] = value;
+          const [card, cardIndex] = value;
           this.state.cardchosen = null;
           this.player.cards.pop();
-          this.data.cardspaces[index] = card;
+          this.data.cardspaces[cardIndex] = card;
+          break;
+        case 'tilespace':
+          const [tiles, tileIndex] = value;
+          this.state.tileschosen = null;
+          this.state.tiles = [];
+          this.data.tilespaces[tileIndex] = tiles;
           break;
       }
     }
@@ -146,5 +152,16 @@ export class Game {
     this.state.cardchosen = card;
     this.player.cards.push(card);
     this.data.cardspaces[index] = null;
+  }
+
+  selectTileSpace(index) {
+    let tiles = this.data.tilespaces[index];
+    if (!tiles?.length) throw new Error(`invalid tile space: ${index}`);
+    if (this.state.tileschosen) throw new Error('player already got tiles');
+
+    this.state.actions.push({tilespace: [tiles, index]});
+    this.state.tileschosen = tiles;
+    this.state.tiles = tiles;
+    this.data.tilespaces[index] = [];
   }
 }

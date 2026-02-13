@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { shuffle, choice, sample } from './utils.js';
 import { HexGrid } from './HexGrid.jsx';
 import { Card, EmptyCard, CardSpaces, PlayerCards } from './Card.jsx';
-import { TilesRemaining, TileSpaces, PlayerTilesArea } from './Tile.jsx';
+import { TilesRemaining, TileSpaces, PlayerTiles } from './Tile.jsx';
 import { Button, SelectablePanel } from './Reusable.jsx';
 import { Board } from './Board.jsx';
 
@@ -29,7 +29,7 @@ function Page({game, update}) {
         >
           <div className="relative flex flex-col justify-center items-center">
             <CardSpaces game={game} update={update} />
-            <TileSpaces game={game} tiles={game.assets.tiles} />
+            <TileSpaces game={game} update={update} />
           </div>
         </SelectablePanel>
       </div>
@@ -41,7 +41,7 @@ function Page({game, update}) {
 
       <div className="flex justify-center items-center gap-10">
         <Button label="Undo" disabled={!game.state.actions.length} onClick={handleUndo} />
-        <PlayerTilesArea tiles={game.assets.tiles} />
+        <PlayerTiles game={game} />
         <Button label="End turn" disabled />
       </div>
 

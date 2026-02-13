@@ -70,7 +70,7 @@ export function Card({assets, card, selectable, onClick, blurred}) {
       </div>
 
       {selectable ? (
-        <div className="absolute top-0 left-0 w-full h-full bg-white opacity-0 transition-opacity duration-300 group-hover:opacity-30" />
+        <div className="absolute top-0 left-0 w-full h-full rounded-lg bg-white opacity-0 transition-opacity duration-300 group-hover:opacity-30" />
       ) : null}
     </div>
   );

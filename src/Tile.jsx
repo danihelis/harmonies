@@ -3,6 +3,8 @@ import { HexGrid } from './HexGrid.jsx';
 import { Button, SelectablePanel } from './Reusable.jsx';
 import { shuffle, choice, sample } from './utils.js';
 
+const blurClass = ' opacity-40 ';
+
 
 export function TilesRemaining({game}) {
 
@@ -23,19 +25,31 @@ export function TilesRemaining({game}) {
 }
 
 
-function EachTileSpace({assets, tiles}) {
+function EachTileSpace({assets, tiles, selectable, onClick}) {
+
+  let extraStyle = '';
+  if (selectable) extraStyle = ' cursor-pointer transition-bg xduration-300 hover:bg-[#b39980] ';
+  else extraStyle = blurClass;
 
   return (
-    <div className="flex justify-center items-center bg-[#897243] rounded-full w-25 h-25 m-1">
+    <div
+      className={`flex justify-center items-center bg-[#897243] rounded-full w-25 h-25 m-1 ${extraStyle}`}
+      onClick={onClick}
+    >
       <HexGrid assets={assets} tiles={tiles} radius={30} className="-mt-4 ml-4" />
     </div>
   );
 }
 
 
-export function TileSpaces({game}) {
+export function TileSpaces({game, update}) {
 
   const selectable = !game.state.tileschosen;
+
+  const handleClick = (index) => {
+    game.selectTileSpace(index);
+    update();
+  };
 
   return (
     <div className="flex gap-4 items-center justify-center">
@@ -46,7 +60,13 @@ export function TileSpaces({game}) {
       >
         <div className="flex gap-2">
           {game.data.tilespaces.map((tiles, index) => (
-            <EachTileSpace key={index} assets={game.assets} tiles={tiles} />
+            <EachTileSpace
+              key={tiles.join(',')}
+              assets={game.assets}
+              tiles={tiles}
+              selectable={selectable}
+              onClick={() => handleClick(index)}
+            />
           ))}
         </div>
       </SelectablePanel>
@@ -55,18 +75,15 @@ export function TileSpaces({game}) {
 }
 
 
-export function PlayerTilesArea({tiles}) {
+export function PlayerTiles({game, update}) {
 
-  const set = sample(Object.values(tiles), 3, true);
   const content = [];
   for (let i = 0; i < 3; i++) {
-    let tile = set[i];
-    if (Math.random() < 0.5) tile = null;
-    tile = null; // XXX
+    const tile = game.state.tiles?.[i];
     content.push(
       <div key={i} className="w-15 h-15">
         {tile ? (
-          <HexGrid assets={tiles} radius={35} fill className="-mt-6 -ml-2" />
+          <HexGrid assets={game.assets} radius={35} tile={tile} className="-mt-6 -ml-2" />
         ) : (
           <div className="w-full h-full p-1">
             <div className="w-full h-full rounded-full border border-dashed border-white" />
