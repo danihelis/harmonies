@@ -115,8 +115,14 @@ export function PlayerCards({game, update}) {
   const content = [];
   for (let i = 0; i < 4; i++) {
     const card = game.player.cards[i];
+    const selectable = card && game.hasCardAnyMatch(card, game.player.board);
+
+    let extraStyle = selectable ? ' cursor-pointer ' : blurClass;
     content.push(
-      <div key={i} className="">
+      <div
+        key={`${i}-${card || 'empty'}`}
+        className={`relative ${extraStyle}`}
+      >
         {card ? (
           <Card
             key={card}
@@ -128,6 +134,9 @@ export function PlayerCards({game, update}) {
         ) : (
           <EmptyCard key={i} message="" white />
         )}
+        {selectable && false ? (
+          <div className="absolute -top-1 -left-1 w-47 h-48 border-2 border-white rounded-md" />
+        ) : null}
       </div>
     );
   }

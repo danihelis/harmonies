@@ -12,7 +12,6 @@ export function Board({game, update}) {
   const handleClick = (position) => {
     if (game.state.activetile) {
       const success = game.placeTile(position);
-      console.log('placeTile', success);
       if (success) update();
     }
   };

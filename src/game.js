@@ -51,6 +51,16 @@ export class Game {
     return this.data?.players?.[this.data?.currentplayer];
   }
 
+  iterateGrid(method) {
+    for (let column = 0; column < this.columns; column++) {
+      for (let row = column % 2; row < this.rows; row += 2) {
+        let position = {row: row, column: column};
+        let coord = positionObjToStr(position);
+        method(position, coord);
+      }
+    }
+  }
+
   newGame() {
     this.data = {};
     this.data.board = 'A';
@@ -127,12 +137,8 @@ export class Game {
   }
 
   createBoard() {
-    const board = {};
-    for (let column = 0; column < this.columns; column++) {
-      for (let row = column % 2; row < this.rows; row += 2) {
-        board[positionObjToStr({row: row, column: column})] = [];
-      }
-    }
+    const board = {tiles: {}, animals: []};
+    this.iterateGrid((pos, coord) => board.tiles[coord] = []);
     return board;
   }
 
@@ -160,7 +166,7 @@ export class Game {
         case 'board':
           this.state.tiles[value.activetile.index] = value.activetile.tile;
           this.state.activetile = null;
-          this.player.board[value.coord].pop();
+          this.player.board.tiles[value.coord].pop();
           break;
       }
     }
@@ -201,8 +207,10 @@ export class Game {
   validateTilePosition(board, tile, position) {
     const coord = typeof position === 'string' ? position :
       positionObjToStr(position);
-    const stack = board[coord];
+
+    const stack = board.tiles[coord];
     if (!stack) return false;
+    if (board.animals.includes(coord)) return false;
     if (stack.length === 0) return true;
 
     if (tile === 'water' || tile === 'field') return false;
@@ -224,7 +232,7 @@ export class Game {
     const coord = positionObjToStr(position);
     const board = this.player.board;
     if (!this.state.activetile) throw new Error('no tile is selected');
-    if (!(coord in board)) throw new Error(`invalid position: ${position}`);
+    if (!(coord in board.tiles)) throw new Error(`invalid position: ${coord}`);
 
     if (!this.validateTilePosition(board, this.state.activetile.tile, coord)) {
       return false;
@@ -234,7 +242,7 @@ export class Game {
       board: {activetile: this.state.activetile, coord: coord},
     });
     this.state.tiles[this.state.activetile.index] = null;
-    board[coord].push(this.state.activetile.tile);
+    board.tiles[coord].push(this.state.activetile.tile);
     this.state.activetile = null;
     return true;
   }
@@ -258,5 +266,93 @@ export class Game {
       this.data.numberplayers;
 
     this.resetState();
+  }
+
+  matchPattern(pattern, board, previous) {
+    const matches = previous || new Set();
+
+    this.iterateGrid((pos, coord) => {
+      let drow = pos.row - pattern.animal.row;
+      let dcolumn = pos.column - pattern.animal.column;
+
+      if (board.animals.includes(coord)) return;
+      if (matches.has(coord)) return;
+
+      for (const [coord, {tile, height}] of Object.entries(pattern.tiles)) {
+        const ppos = positionStrToObj(coord);
+        const pcoord = positionObjToStr({
+          row: ppos.row + drow,
+          column: ppos.column + dcolumn,
+        });
+
+        if (!(pcoord in board.tiles)) return;
+        const stack = board.tiles[pcoord];
+
+        if (stack.length - 1 !== height || stack.at(-1) !== tile) return;
+      }
+
+      matches.add(coord);
+    });
+
+    return matches;
+  }
+
+  /** Let O be the origin, and (R,C) the hex coordinate of a hex in relation
+    * to O. The new coordinate after 60º clockwise rotation is:
+    *   ( 1/2·R + 3/2·C,  -1/2·R + 1/2·C )
+    */
+  rotatePattern(pattern) {
+    const rotation = {tiles: {}, animal: pattern.animal};
+    const center = pattern.animal;
+
+    for (const [coord, piece] of Object.entries(pattern.tiles)) {
+      const pos = positionStrToObj(coord);
+      let drow = pos.row - center.row;
+      let dcolumn = pos.column - center.column;
+
+      const rcoord = positionObjToStr({
+        row: center.row + ((drow + 3 * dcolumn) >> 1),
+        column: center.column + ((-drow + dcolumn) >> 1),
+      });
+      rotation.tiles[rcoord] = piece;
+    }
+    return rotation;
+  }
+
+  stringifyPatternTiles(pattern) {
+    const tiles = Object.entries(pattern.tiles).map(
+      ([coord, {tile, height}]) => `${coord}-${tile}-${height}`);
+    return tiles.sort().join(':');
+  }
+
+  matchCard(card, board) {
+    const cardcontent = this.assets.cards[card];
+
+    let pattern = {tiles: {}, animal: cardcontent.animal};
+    for (const hex of cardcontent.grid) {
+      const coord = positionObjToStr(hex);
+      pattern.tiles[coord] = {tile: hex.tile, height: hex.height};
+    }
+
+    let matches = new Set();
+    let processed = new Set();
+
+    for (let r = 0; r < 6; r++) {
+      if (r) pattern = this.rotatePattern(pattern);
+
+      const hash = this.stringifyPatternTiles(pattern);
+      if (processed.has(hash)) continue;
+      processed.add(hash);
+
+      matches = this.matchPattern(pattern, board, matches);
+    }
+
+    return matches;
+  }
+
+  hasCardAnyMatch(card, board) {
+    const matches = this.matchCard(card, board);
+    console.log('card matches', card, matches);
+    return matches && matches.size > 0;
   }
 }

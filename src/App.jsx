@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { shuffle, choice, sample } from './utils.js';
+import { ArrowUturnLeftIcon as Icon } from '@heroicons/react/24/outline';
+
 import { HexGrid } from './HexGrid.jsx';
 import { Card, EmptyCard, CardSpaces, PlayerCards } from './Card.jsx';
 import { TilesRemaining, TileSpaces, PlayerTiles } from './Tile.jsx';
@@ -9,6 +10,7 @@ import { Board } from './Board.jsx';
 import { loadAssets } from './assets.js';
 import { Game } from './game.js';
 import { useLocalStorage } from './storage.js';
+import { shuffle, choice, sample } from './utils.js';
 
 
 function Page({game, update}) {
@@ -45,7 +47,7 @@ function Page({game, update}) {
       </div>
 
       <div className="flex justify-center items-center gap-10">
-        <Button label="Undo" disabled={!game.state.actions.length} onClick={handleUndo} />
+        <Button label="Undo" disabled={!game.state.actions.length} onClick={handleUndo} Icon={Icon} />
         <PlayerTiles game={game} update={update} />
         <Button label="End turn" disabled={!game.isTurnFinished()} onClick={handleEndTurn} />
       </div>

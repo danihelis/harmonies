@@ -90,11 +90,13 @@ export function PlayerTiles({game, update}) {
     const tile = game.state.tiles?.[i];
     const selectable = tile && (!game.state.activetile ||
       game.state.activetile.index === i);
-    const extraStyle = selectable ? ' cursor-pointer ' : blurClass;
+
+    let extraStyle = selectable ? ' cursor-pointer ' : blurClass;
+
     content.push(
       <div
         key={i}
-        className={`w-15 h-15 ${extraStyle}`}
+        className={`relative w-15 h-15 ${extraStyle}`}
         onClick={() => selectable && selectTile(i)}
       >
         {tile ? (
@@ -104,6 +106,9 @@ export function PlayerTiles({game, update}) {
             <div className="w-full h-full rounded-full border border-dashed border-white" />
           </div>
         )}
+        {game.state.activetile?.index === i ? (
+          <div className="absolute -top-1 -left-1 w-17 h-17 border-2 border-white rounded-xl" />
+        ) : null}
       </div>
     );
   }

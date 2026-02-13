@@ -243,11 +243,16 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
       }
       drawAnimal({...card.animal, aligned: true});
     } else if (board) {
-      for (const [coord, stack] of Object.entries(board)) {
+      for (const [coord, stack] of Object.entries(board.tiles)) {
         const pos = positionStrToObj(coord);
         for (const [index, tile] of stack.entries()) {
           drawTile({...pos, height: index, tile: tile, aligned: true});
         }
+      }
+      for (const coord of board.animals) {
+        const pos = positionStrToObj(coord);
+        const height = board.tiles[pos].length - 1;
+        drawAnimal({...pos, height: height, aligned: true});
       }
     } else if (randomize) {
       randomizeGrid(positions);
@@ -258,7 +263,6 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
 
   useEffect(() => {
     if (assets) {
-      if (board) console.log('drawGrid with board');
       const result = drawGrid();
       if (!shapes) {
         setShapes(result);

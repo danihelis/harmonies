@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 
 
-export function Button({label, onClick, disabled, className}) {
+export function Button({label, onClick, disabled, className, Icon}) {
 
   let extraStyle = '';
   if (disabled && label != 'sUndo') extraStyle = 'bg-[#c4af99] text-[#dfcaaf]';
@@ -9,10 +9,11 @@ export function Button({label, onClick, disabled, className}) {
 
   return (
     <button
-      className={`px-4 p-2 rounded text-lg uppercase shadow-md/15 ${extraStyle} ${className}`}
+      className={`flex justify-center items-center gap-2 px-4 p-2 rounded text-lg uppercase shadow-md/15 ${extraStyle} ${className}`}
       onClick={() => !disabled && onClick && onClick()}
       disabled={disabled}
     >
+      {Icon ? <Icon className="size-5" /> : null}
       {label}
     </button>
   );
