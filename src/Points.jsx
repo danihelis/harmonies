@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { HexGrid } from './HexGrid.jsx';
+import { Card } from './Card.jsx';
 import { Button, SelectablePanel } from './Reusable.jsx';
 import { getBoardColor } from './Board.jsx';
 import { shuffle, choice, sample } from './utils.js';
@@ -14,7 +15,7 @@ function PointBoard({game, tile, Widget, points, value}) {
 
   return (
     <div className="flex items-stretch">
-      <div className={`w-5 rounded-l-lg`} style={{background: tiledata.color}} />
+      <div className={`w-3 rounded-l-lg`} style={{background: tiledata.color}} />
 
       <div className={`flex w-65 items-stretch justify-evenly rounded-r-lgx bg-[#3e3525]`}>
         {points.map((value) => (
@@ -36,7 +37,7 @@ function PointBoard({game, tile, Widget, points, value}) {
       </div>
 
       <div
-        className="flex items-center justify-center w-20 rounded-r-lg text-black text-2xl"
+        className="flex items-center justify-center w-12 rounded-r-lg text-black text-2xl"
         style={{background: tiledata.accent}}
       >
         {game.getTileScore(tile)}
@@ -235,7 +236,7 @@ function Buildings({assets, value}) {
 }
 
 
-export function Points({game}) {
+function TilePoints({game}) {
   const landBoard = game.data.board === 'A';
 
   const pontuation = [
@@ -247,7 +248,7 @@ export function Points({game}) {
   ];
 
   return (
-    <div className="flex flex-col justify-center items-center gap-3 w-100 h-100 rounded-xl xbg-[#c8ae9b]">
+    <div className="flex flex-col justify-center items-center gap-3 rounded-xl">
       {pontuation.map(({tile, Widget, points, gap}) => (
         <PointBoard
           key={tile}
@@ -263,23 +264,51 @@ export function Points({game}) {
 }
 
 
-export function TotalPoints({game}) {
+function AnimalPoints({game}) {
   const [color, accent] = getBoardColor(game);
 
-  return (
-    <div
-      className="flex items-center justify-center bg-[#c8ae9b] p-1 px-2 rounded-lg gap-5"
-      title="Score"
-    >
-      <span className="flex justify-center items-center text-3xl w-15">
-        {game.getPoints()}
-      </span>
+  const spaces = [];
+  const scoredata = game.getAnimalScoreData();
+  for (let i = 0; i < 8; i++) {
+    const data = scoredata[i];
+    const carddata = game.assets.cards[data?.card];
+    const tiledata = game.assets.tiles[carddata?.tile];
+    let extraStyle = data ? ' group relative cursor-pointer hover:bg-[var(--bg-accent)] ' : '';
+    spaces.push(
       <div
-        className="flex items-center justify-center p-3 -m-4 rounded-full"
-        style={{background: color, color: accent}}
+        key={`${i}-${data?.score ?? 'empty'}`}
+        className={`flex items-center justify-center w-9 h-9 rounded-lg font-bold bg-[var(--bg-base)] ${extraStyle}`}
+        style={{'--bg-base': accent, '--bg-accent': tiledata?.accent ?? 'none'}}
       >
-        <Score className="size-8" />
+        <span>
+          {data?.score ?? ''}
+        </span>
+        {data ? (
+          <div className="absolute top-1/2 -left-2 flex flex-row-reverse items-center justify-center opacity-0 -translate-x-full -translate-y-1/2 pointer-events-none group-hover:opacity-100">
+            <div className="-ml-2 h-4 w-4 rotate-45 shadow-lg" style={{background: tiledata.color}}></div>
+            <Card assets={game.assets} card={data.card} />
+          </div>
+        ) : null}
       </div>
+    );
+  }
+
+  return (
+    <div className="self-stretch flex flex-col items-center justify-evenly gap-2 p-3 rounded-lg" style={{background: color}}>
+      <div className="w-9 h-9 rounded flex justify-center items-center -mt-4 ">
+        <HexGrid assets={game.assets} animal radius={35} className="" />
+      </div>
+      {spaces}
+    </div>
+  );
+}
+
+
+export function Points({game}) {
+  return (
+    <div className="flex items-center justify-center gap-2">
+      <TilePoints game={game} />
+      <AnimalPoints game={game} />
     </div>
   );
 }

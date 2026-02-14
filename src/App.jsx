@@ -10,7 +10,7 @@ import { Card, EmptyCard, CardSpaces, PlayerCards } from './Card.jsx';
 import { TilesRemaining, TileSpaces, PlayerTiles } from './Tile.jsx';
 import { Button, SelectablePanel } from './Reusable.jsx';
 import { Board, getBoardColor } from './Board.jsx';
-import { Points, TotalPoints } from './Points.jsx';
+import { Points } from './Points.jsx';
 
 import { loadAssets } from './assets.js';
 import { Game } from './game.js';
@@ -91,7 +91,7 @@ function Page({game, update}) {
           <Points game={game} />
         ) : (
           <Button
-            label="Points"
+            label="Scores"
             rotate="right"
             className="-ml-2"
             Icon={Left}

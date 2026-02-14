@@ -602,9 +602,25 @@ export class Game {
     throw new Error(`invalid scoring tile: ${tile}`);
   }
 
+  getAnimalScoreData(player) {
+    player = player ?? this.player;
+    const animals = [];
+    for (const [card, count] of Object.entries(player.animals)) {
+      const carddata = this.assets.cards[card];
+      animals.push({
+        card: card,
+        count: count,
+        score: count > 0 ? carddata.points[count - 1] : 0,
+      });
+    }
+    return animals;
+  }
+
   getPoints(board) {
     let points = ['tree', 'mountain', 'field', 'building', 'water'].reduce(
       (p, tile) => p + this.getTileScore(tile, board), 0);
+    points += this.getAnimalScoreData().reduce(
+      (p, {score}) => p + score, 0);
     return points;
   }
 }
