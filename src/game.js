@@ -64,6 +64,7 @@ export class Game {
   newGame() {
     this.data = {};
     this.data.board = 'A';
+    this.data.round = 1;
 
     this.data.pouch = Object.entries(this.assets.tiles).reduce(
       (obj, [key, tile]) => ({...obj, [key]: tile.count}), {});
@@ -276,6 +277,7 @@ export class Game {
 
     this.data.currentplayer = (this.data.currentplayer + 1) %
       this.data.numberplayers;
+    if (this.data.currentplayer === 0) this.data.round++;
 
     this.resetState();
   }
@@ -411,5 +413,198 @@ export class Game {
     if (!this.player.cards.includes(card)) throw new Error(`not a player card: ${card}`);
     return this.assets.cards[card].points.length -
         (this.player.animals[card] ?? 0);
+  }
+
+  findConnectedTiles(tile, board) {
+    const tilesets = new Map();
+    this.iterateGrid((pos, coord) => {
+      let stack = board.tiles[coord];
+      if (stack && stack.at(-1) === tile) {
+        tilesets.set(coord, {pos: pos, set: coord});
+      }
+    });
+
+    function getSet(coord) {
+      const tile = tilesets.get(coord);
+      if (!tile) throw new Error(`invalid coord: ${coord}`);
+      if (tile.set !== coord) {
+        tile.set = getSet(tile.set);
+      }
+      return tile.set;
+    }
+
+    function joinSets(coord1, coord2) {
+      const tile = tilesets.get(getSet(coord1))
+      tile.set = getSet(coord2);
+    }
+
+    const deltas = [
+      {drow: -1, dcolumn: 1},
+      {drow: 1, dcolumn: 1},
+      {drow: 2, dcolumn: 0},
+    ];
+    tilesets.forEach(({pos}, coord) => {
+      for (const {drow, dcolumn} of deltas) {
+        const ncoord = positionObjToStr({
+          row: pos.row + drow,
+          column: pos.column + dcolumn,
+        });
+        if (tilesets.has(ncoord)) joinSets(coord, ncoord);
+      }
+    });
+
+    const sets = {};
+    tilesets.forEach(({pos}, coord) => {
+      const set = getSet(coord);
+      if (!(set in sets)) sets[set] = [];
+      sets[set].push({...pos, coord: coord});
+    });
+    return Object.values(sets);
+  }
+
+  getTreeScore(board) {
+    const values = {1: 1, 2: 3, 3: 7};
+    let points = 0;
+    this.iterateGrid((pos, coord) => {
+      let stack = board.tiles[coord];
+      if (stack && stack.at(-1) === 'tree') points += values[stack.length] ?? 0;
+    });
+    return points;
+  }
+
+  getMountainScore(board) {
+    const values = {1: 1, 2: 3, 3: 7};
+    const groups = this.findConnectedTiles('mountain', board);
+    let points = 0;
+    groups.forEach(group => {
+      if (group.length <= 1) return;
+      group.forEach(({coord}) => {
+        const stack = board.tiles[coord];
+        points += values[stack.length] ?? 0;
+      });
+    });
+    return points;
+  }
+
+  getFieldScore(board) {
+    const groups = this.findConnectedTiles('field', board);
+    return groups.reduce(
+      (points, group) => points + (group.length >= 2 ? 5 : 0),
+      0,
+    );
+  }
+
+  getBuildingScore(board) {
+    const deltas = [
+      {drow: -1, dcolumn: 1},
+      {drow: 1, dcolumn: 1},
+      {drow: 2, dcolumn: 0},
+      {drow: -1, dcolumn: -1},
+      {drow: 1, dcolumn: -1},
+      {drow: -2, dcolumn: 0},
+    ];
+    let points = 0;
+
+    this.iterateGrid((pos, coord) => {
+      let stack = board.tiles[coord];
+      if (stack && stack.length === 2 && stack[1] === 'building') {
+        const neighbours = new Set();
+
+        for (const {drow, dcolumn} of deltas) {
+          const ncoord = positionObjToStr({
+            row: pos.row + drow,
+            column: pos.column + dcolumn,
+          });
+          let tile = board.tiles[ncoord]?.at(-1);
+          if (tile) neighbours.add(tile);
+        }
+
+        if (neighbours.size >= 3) points += 5;
+      }
+    });
+    return points;
+  }
+
+  getWaterScore(board) {
+    const deltas = [
+      {drow: -1, dcolumn: 1},
+      {drow: 1, dcolumn: 1},
+      {drow: 2, dcolumn: 0},
+      {drow: -1, dcolumn: -1},
+      {drow: 1, dcolumn: -1},
+      {drow: -2, dcolumn: 0},
+    ];
+
+    function getLongestDistances(vertices) {
+      const distance = {};
+
+      vertices.forEach(v => {
+        const pos = positionStrToObj(v);
+        const edges = new Set();
+
+        for (const {drow, dcolumn} of deltas) {
+          const ncoord = positionObjToStr({
+            row: pos.row + drow,
+            column: pos.column + dcolumn,
+          });
+          if (vertices.includes(ncoord)) edges.add(ncoord);
+        }
+
+        distance[v] = {};
+        vertices.forEach(u => {
+          distance[v][u] = u === v ? 0 : edges.has(u) ? 1 : Infinity;
+        });
+      });
+
+      for (const k of vertices) {
+        for (const v of vertices) {
+          const dkv = distance[v][k];
+          for (const u of vertices) {
+            const dku = distance[k][u];
+            distance[v][u] = Math.min(dkv + dku, distance[v][u]);
+          }
+        }
+      }
+
+      return Object.values(distance).reduce(
+        (max, dist) => Math.max(max, Object.values(dist).reduce(
+          (a, b) => Math.max(a, b + 1), 0)),
+        0);
+    }
+
+    const groups = this.findConnectedTiles('water', board);
+    const values = {1: 0, 2: 2, 3: 5, 4: 8, 5: 11, 6: 15};
+    let points = 0;
+
+    groups.forEach(group => {
+      const vertices = group.map(({coord}) => coord);
+      const dist = getLongestDistances(vertices);
+
+      let thispoints = 0;
+      if (dist <= 6) thispoints = values[dist];
+      else if (dist == Infinity) throw new Error('infinity distance');
+      else thispoints = values[6] + (dist - 6) * 4;
+
+      points = Math.max(points, thispoints);
+    });
+    return points;
+  }
+
+  getTileScore(tile, board) {
+    board = board ?? this.player.board;
+    switch (tile) {
+      case 'tree': return this.getTreeScore(board);
+      case 'mountain': return this.getMountainScore(board);
+      case 'field': return this.getFieldScore(board);
+      case 'building': return this.getBuildingScore(board);
+      case 'water': return this.getWaterScore(board);
+    }
+    throw new Error(`invalid scoring tile: ${tile}`);
+  }
+
+  getPoints(board) {
+    let points = ['tree', 'mountain', 'field', 'building', 'water'].reduce(
+      (p, tile) => p + this.getTileScore(tile, board), 0);
+    return points;
   }
 }

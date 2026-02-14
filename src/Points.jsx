@@ -1,14 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
 import { HexGrid } from './HexGrid.jsx';
 import { Button, SelectablePanel } from './Reusable.jsx';
+import { getBoardColor } from './Board.jsx';
 import { shuffle, choice, sample } from './utils.js';
 
 import { LinkIcon as Link } from '@heroicons/react/24/outline';
 import { LinkSlashIcon as NoLink } from '@heroicons/react/24/outline';
+import { StarIcon as Score } from '@heroicons/react/24/solid';
 
 
-function PointBoard({assets, tile, Widget, points, value}) {
-  const tiledata = assets.tiles[tile];
+function PointBoard({game, tile, Widget, points, value}) {
+  const tiledata = game.assets.tiles[tile];
 
   return (
     <div className="flex items-stretch">
@@ -17,7 +19,7 @@ function PointBoard({assets, tile, Widget, points, value}) {
       <div className={`flex w-65 items-stretch justify-evenly rounded-r-lgx bg-[#3e3525]`}>
         {points.map((value) => (
           <div key={value} className="flex flex-col justify-between gap-1 -mt-1">
-            <Widget assets={assets} value={value} />
+            <Widget assets={game.assets} value={value} />
             <div className="flex gap-1 items-center justify-center -mb-2">
               {(typeof value === 'object' ? value : [value]).map((number) => (
                 <div
@@ -37,7 +39,7 @@ function PointBoard({assets, tile, Widget, points, value}) {
         className="flex items-center justify-center w-20 rounded-r-lg text-black text-2xl"
         style={{background: tiledata.accent}}
       >
-        {value ?? Math.floor(Math.random() * 20)}
+        {game.getTileScore(tile)}
       </div>
     </div>
   );
@@ -250,12 +252,34 @@ export function Points({game}) {
         <PointBoard
           key={tile}
           tile={tile}
-          assets={game.assets}
+          game={game}
           Widget={Widget}
           points={points}
           gap={gap}
         />
       ))}
+    </div>
+  );
+}
+
+
+export function TotalPoints({game}) {
+  const [color, accent] = getBoardColor(game);
+
+  return (
+    <div
+      className="flex items-center justify-center bg-[#c8ae9b] p-1 px-2 rounded-lg gap-5"
+      title="Score"
+    >
+      <span className="flex justify-center items-center text-3xl w-15">
+        {game.getPoints()}
+      </span>
+      <div
+        className="flex items-center justify-center p-3 -m-4 rounded-full"
+        style={{background: color, color: accent}}
+      >
+        <Score className="size-8" />
+      </div>
     </div>
   );
 }

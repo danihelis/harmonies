@@ -4,10 +4,14 @@ import { Button, SelectablePanel } from './Reusable.jsx';
 import { shuffle, choice, sample } from './utils.js';
 
 
+export function getBoardColor(game) {
+  return game.data.board === 'A' ? ['#a7865b', '#ebcb9a'] :
+      ['#649083', '#faebce'];
+};
+
+
 export function Board({game, update}) {
-  const landBoard = game.data.board === 'A';
-  const boardColor = landBoard ? '#a7865b' : '#649083';
-  const gridCellColor = landBoard ? '#ebcb9a' : '#faebce';
+  const [boardColor, gridCellColor] = getBoardColor(game);
 
   const handleClick = (position) => {
     if (game.state.activetile) {
