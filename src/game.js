@@ -387,6 +387,7 @@ export class Game {
     if (this.state.activetile) throw new Error('cannot select while tile is active');
     if (!this.player.cards.includes(card)) throw new Error(`invalid card: ${card}`);
     if (this.getAnimalsAvailable(card) <= 0) throw new Error('no animals available');
+
     this.state.activecard = this.state.activecard ? null : card;
   }
 

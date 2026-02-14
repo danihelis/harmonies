@@ -89,10 +89,26 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
     let dx = height * (Math.random() - 0.5) * 0.2 * radius;
     if (aligned) dx = 0;
 
+    const ctx = getContext();
+
+    if (tile === 'plus') {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(center.x, center.y, tileRadius * 0.7, 0, 2 * Math.PI);
+      ctx.fill();
+
+      ctx.font = `${Math.floor(tileRadius * 1.5)}px sans-serif`;
+      ctx.fillStyle = '#000000';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('+', center.x, center.y + tileRadius * 0.1);
+
+      return;
+    }
+
     if (!(tile in assets.tiles)) throw new Error(`tile not found: ${tile}`);
     tile = assets.tiles[tile];
 
-    const ctx = getContext();
     ctx.beginPath();
     ctx.fillStyle = tile.color;
     ctx.ellipse(center.x + dx, center.y + dy, tileRadius, 0.9 * tileRadius,
@@ -227,7 +243,8 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
       for (let r = c % 2; r < rows; r += 2) {
         const pos = {row: r, column: c};
         positions.push(pos);
-        if (card && !card.grid.some(g => g.row === r && g.column === c)) {
+        if (card && !card.grid.some(g => g.tile !== 'plus' && g.row === r &&
+            g.column === c)) {
           continue;
         }
         pos.path = drawCell(pos);
@@ -242,7 +259,7 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
       for (const g of card.grid) {
         drawTile({...g, aligned: true});
       }
-      drawAnimal({...card.animal, aligned: true});
+      if (card.animal) drawAnimal({...card.animal, aligned: true});
     } else if (board) {
       for (const [coord, stack] of Object.entries(board.tiles)) {
         const pos = positionStrToObj(coord);
@@ -250,7 +267,7 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
           drawTile({...pos, height: index, tile: tile, aligned: true});
         }
       }
-      for (const coord of board.animals) {
+      for (const coord of board.animals ?? []) {
         const pos = positionStrToObj(coord);
         const height = board.tiles[coord].length - 1;
         drawAnimal({...pos, height: height, aligned: true});
