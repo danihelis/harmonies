@@ -4,7 +4,7 @@ import { positionStrToObj } from './game.js';
 
 
 export function HexGrid({assets, rows, columns, radius = 40, className,
-    gridBackground, gridColor, tile, tiles, card, board, randomize,
+    gridBackground, gridColor, tile, tiles, card, board, animal, randomize,
     selectable, onClick}) {
 
   const ref = useRef(null);
@@ -13,14 +13,15 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
 
   if (tile) {
     tiles = [tile];
-    rows = 1;
-    columns = 1;
+    rows = columns = 1;
   } else if (tiles) {
     rows = 3;
     columns = 2;
   } else if (card) {
     rows = card.rows;
     columns = card.columns;
+  } else if (animal) {
+    rows = columns = 1;
   }
 
   const shortRadius = Math.sqrt(3) / 2 * radius;
@@ -251,9 +252,11 @@ export function HexGrid({assets, rows, columns, radius = 40, className,
       }
       for (const coord of board.animals) {
         const pos = positionStrToObj(coord);
-        const height = board.tiles[pos].length - 1;
+        const height = board.tiles[coord].length - 1;
         drawAnimal({...pos, height: height, aligned: true});
       }
+    } else if (animal) {
+      drawAnimal({row: 0, column: 0, height: 0, aligned: true});
     } else if (randomize) {
       randomizeGrid(positions);
     }

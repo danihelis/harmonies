@@ -22,14 +22,15 @@ export function EmptyCard({message, white, className, blurred}) {
   );
 }
 
-export function Card({assets, card, selectable, onClick, blurred}) {
+export function Card({assets, card, selectable, onClick, blurred, available}) {
   const content = assets.cards[card];
   const tile = assets.tiles[content.tile];
   const topBarGradient = `linear-gradient(to right, ${tile.color}, ${tile.shade})`;
   const cardGradient = `linear-gradient(to bottom, #ffffff, #c4af99)`;
 
   const pointItems = [];
-  for (const p of content.points) {
+  for (const [index, p] of content.points.entries()) {
+    let showAnimal = index + (available ?? 0) >= content.points.length;
     pointItems.push(
       <div key={p} className="flex flex-col w-7 justify-center items-center -mt-3">
         <div
@@ -38,7 +39,11 @@ export function Card({assets, card, selectable, onClick, blurred}) {
         >
           <span>{p}</span>
         </div>
-        <div className="w-5 h-5 rounded" style={{background: tile.shade}} />
+        <div className="w-5 h-5 rounded flex justify-center items-center" style={{background: tile.shade}}>
+          {showAnimal ? (
+            <HexGrid assets={assets} animal radius={35} className="" />
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -112,16 +117,25 @@ export function CardSpaces({game, update}) {
 
 export function PlayerCards({game, update}) {
 
+  const selectCard = (card) => {
+    game.selectActiveCard(card);
+    update();
+  };
+
   const content = [];
   for (let i = 0; i < 4; i++) {
     const card = game.player.cards[i];
-    const selectable = card && game.hasCardAnyMatch(card, game.player.board);
+    const selectable = card && !game.state.activetile &&
+      game.getAnimalsAvailable(card) > 0 &&
+      (!game.state.activecard || game.state.activecard === card);
 
     let extraStyle = selectable ? ' cursor-pointer ' : blurClass;
+
     content.push(
       <div
         key={`${i}-${card || 'empty'}`}
         className={`relative ${extraStyle}`}
+        onClick={() => selectable && selectCard(card)}
       >
         {card ? (
           <Card
@@ -130,11 +144,12 @@ export function PlayerCards({game, update}) {
             card={card}
             selectable={false}
             onClick={() => null}
+            available={game.getAnimalsAvailable(card)}
           />
         ) : (
           <EmptyCard key={i} message="" white />
         )}
-        {selectable && false ? (
+        {card && game.state.activecard === card ? (
           <div className="absolute -top-1 -left-1 w-47 h-48 border-2 border-white rounded-md" />
         ) : null}
       </div>

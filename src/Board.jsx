@@ -13,6 +13,9 @@ export function Board({game, update}) {
     if (game.state.activetile) {
       const success = game.placeTile(position);
       if (success) update();
+    } else if (game.state.activecard) {
+      const success = game.placeAnimal(position);
+      if (success) update();
     }
   };
 
@@ -30,7 +33,7 @@ export function Board({game, update}) {
           gridColor={boardColor}
           gridBackground={gridCellColor}
           className="-mt-4"
-          selectable={game.state.activetile}
+          selectable={game.state.activetile || game.state.activecard}
           onClick={handleClick}
           board={game.player.board}
         />

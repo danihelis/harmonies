@@ -78,7 +78,11 @@ export class Game {
     this.data.numberplayers = 1;
     this.data.players = [];
     for (let i = 0; i < this.data.numberplayers; i++) {
-      this.data.players.push({board: this.createBoard(), cards: []});
+      this.data.players.push({
+        board: this.createBoard(),
+        cards: [],
+        animals: {},
+      });
     }
     this.data.currentplayer = 0;
 
@@ -91,6 +95,7 @@ export class Game {
       cardchosen: null,
       tiles: [],
       activetile: null,
+      activecard: null,
       actions: [],
     };
   }
@@ -160,16 +165,22 @@ export class Game {
           this.state.tileschosen = null;
           this.state.tiles = [];
           this.data.tilespaces[tileIndex] = tiles;
-          this.state.activetile = null;
           break;
 
         case 'board':
           this.state.tiles[value.activetile.index] = value.activetile.tile;
-          this.state.activetile = null;
           this.player.board.tiles[value.coord].pop();
+          break;
+
+        case 'animal':
+          this.player.board.animals.pop();
+          this.player.animals[value.card]--;
           break;
       }
     }
+
+    this.state.activetile = null;
+    this.state.activecard = null;
   }
 
   selectCardSpace(card) {
@@ -196,6 +207,7 @@ export class Game {
   }
 
   selectActiveTile(index) {
+    if (this.state.activecard) throw new Error('cannot select while card is active');
     if (this.state.activetile) this.state.activetile = null;
     else {
       let tile = this.state.tiles?.[index];
@@ -268,33 +280,26 @@ export class Game {
     this.resetState();
   }
 
-  matchPattern(pattern, board, previous) {
-    const matches = previous || new Set();
+  doesPatternMatchAt(pattern, board, position, coord) {
+    coord = coord || positionObjToStr(position);
+    if (board.animals.includes(coord)) return false;
 
-    this.iterateGrid((pos, coord) => {
-      let drow = pos.row - pattern.animal.row;
-      let dcolumn = pos.column - pattern.animal.column;
+    const drow = position.row - pattern.animal.row;
+    const dcolumn = position.column - pattern.animal.column;
 
-      if (board.animals.includes(coord)) return;
-      if (matches.has(coord)) return;
+    for (const [coord, {tile, height}] of Object.entries(pattern.tiles)) {
+      const ppos = positionStrToObj(coord);
+      const pcoord = positionObjToStr({
+        row: ppos.row + drow,
+        column: ppos.column + dcolumn,
+      });
 
-      for (const [coord, {tile, height}] of Object.entries(pattern.tiles)) {
-        const ppos = positionStrToObj(coord);
-        const pcoord = positionObjToStr({
-          row: ppos.row + drow,
-          column: ppos.column + dcolumn,
-        });
+      if (!(pcoord in board.tiles)) return false;
+      const stack = board.tiles[pcoord];
 
-        if (!(pcoord in board.tiles)) return;
-        const stack = board.tiles[pcoord];
-
-        if (stack.length - 1 !== height || stack.at(-1) !== tile) return;
-      }
-
-      matches.add(coord);
-    });
-
-    return matches;
+      if (stack.length - 1 !== height || stack.at(-1) !== tile) return false;
+    }
+    return true;
   }
 
   /** Let O be the origin, and (R,C) the hex coordinate of a hex in relation
@@ -319,40 +324,91 @@ export class Game {
     return rotation;
   }
 
+  createPatternFromCard(card) {
+    const cardcontent = this.assets.cards[card];
+    const pattern = {tiles: {}, animal: cardcontent.animal};
+    for (const hex of cardcontent.grid) {
+      const coord = positionObjToStr(hex);
+      pattern.tiles[coord] = {tile: hex.tile, height: hex.height};
+    }
+    return pattern;
+  }
+
   stringifyPatternTiles(pattern) {
     const tiles = Object.entries(pattern.tiles).map(
       ([coord, {tile, height}]) => `${coord}-${tile}-${height}`);
     return tiles.sort().join(':');
   }
 
-  matchCard(card, board) {
-    const cardcontent = this.assets.cards[card];
-
-    let pattern = {tiles: {}, animal: cardcontent.animal};
-    for (const hex of cardcontent.grid) {
-      const coord = positionObjToStr(hex);
-      pattern.tiles[coord] = {tile: hex.tile, height: hex.height};
-    }
-
-    let matches = new Set();
-    let processed = new Set();
+  doesCardMatchAt(card, board, position) {
+    let pattern = this.createPatternFromCard(card);
+    const rotations = new Set();
 
     for (let r = 0; r < 6; r++) {
       if (r) pattern = this.rotatePattern(pattern);
 
       const hash = this.stringifyPatternTiles(pattern);
-      if (processed.has(hash)) continue;
-      processed.add(hash);
+      if (rotations.has(hash)) continue;
+      rotations.add(hash);
 
-      matches = this.matchPattern(pattern, board, matches);
+      if (this.doesPatternMatchAt(pattern, board, position)) return true;
     }
+    return false;
+  }
 
+  findCardMatches(card, board) {
+    let pattern = this.createPatternFromCard(card);
+    const rotations = new Set();
+    const matches = new Set();
+
+    for (let r = 0; r < 6; r++) {
+      if (r) pattern = this.rotatePattern(pattern);
+
+      const hash = this.stringifyPatternTiles(pattern);
+      if (rotations.has(hash)) continue;
+      rotations.add(hash);
+
+      this.iterateGrid((pos, coord) => {
+        if (matches.has(coord)) return;
+        if (this.doesPatternMatchAt(pattern, board, position, coord)) {
+          matches.add(coord);
+        }
+      });
+    }
     return matches;
   }
 
   hasCardAnyMatch(card, board) {
-    const matches = this.matchCard(card, board);
-    console.log('card matches', card, matches);
-    return matches && matches.size > 0;
+    const matches = this.findCardMatches(card, board);
+    return matches?.size > 0;
+  }
+
+  selectActiveCard(card) {
+    if (this.state.activetile) throw new Error('cannot select while tile is active');
+    if (!this.player.cards.includes(card)) throw new Error(`invalid card: ${card}`);
+    if (this.getAnimalsAvailable(card) <= 0) throw new Error('no animals available');
+    this.state.activecard = this.state.activecard ? null : card;
+  }
+
+  placeAnimal(position) {
+    const coord = positionObjToStr(position);
+    const board = this.player.board;
+    const card = this.state.activecard;
+    if (!card) throw new Error('no card is selected');
+    if (!(coord in board.tiles)) throw new Error(`invalid position: ${coord}`);
+
+    if (!this.doesCardMatchAt(card, board, position)) return false;
+
+    this.state.actions.push({animal: {card: card, coord: coord}});
+    board.animals.push(coord);
+    this.player.animals[card] = (this.player.animals[card] ?? 0) + 1;
+    this.state.activecard = null;
+    return true;
+  }
+
+  getAnimalsAvailable(card) {
+    if (!this.player.cards.includes(card)) throw new Error(`not a player card: ${card}`);
+    return this.assets.cards[card].points.length -
+        (this.player.animals[card] ?? 0);
   }
 }

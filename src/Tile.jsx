@@ -79,7 +79,6 @@ export function TileSpaces({game, update}) {
 
 export function PlayerTiles({game, update}) {
 
-
   const selectTile = (index) => {
     game.selectActiveTile(index);
     update();
@@ -88,8 +87,8 @@ export function PlayerTiles({game, update}) {
   const content = [];
   for (let i = 0; i < 3; i++) {
     const tile = game.state.tiles?.[i];
-    const selectable = tile && (!game.state.activetile ||
-      game.state.activetile.index === i);
+    const selectable = tile && !game.state.activecard &&
+      (!game.state.activetile || game.state.activetile.index === i);
 
     let extraStyle = selectable ? ' cursor-pointer ' : blurClass;
 
