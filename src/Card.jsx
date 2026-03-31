@@ -3,6 +3,8 @@ import { HexGrid } from './HexGrid.jsx';
 import { Button, SelectablePanel } from './Reusable.jsx';
 import { shuffle, choice, sample } from './utils.js';
 
+import { TrashIcon as Remove } from '@heroicons/react/24/solid';
+
 import cards from './data/cards.js'; // TODO add to assets instead
 
 
@@ -84,10 +86,16 @@ export function Card({assets, card, selectable, onClick, blurred, available}) {
 
 export function CardSpaces({game, update}) {
 
-  const selectable = !game.state.cardchosen && game.player.cards.length < 4;
+  const selectable = !game.state.cardchosen && game.player.cards.length < 4 &&
+    !game.state.cardremoved;
 
   const handleClick = (card) => {
     game.selectCardSpace(card);
+    update();
+  };
+
+  const removeCard = (card) => {
+    game.removeCard(card);
     update();
   };
 
@@ -96,16 +104,26 @@ export function CardSpaces({game, update}) {
       message="Select up to one card"
       selectable={selectable && game.state.tileschosen && false}
     >
-      <div className="relative flex gap-2">
+      <div className="relative flex gap-2 gap-x-8">
         {game.data.cardspaces.map((card, index) => card ? (
-          <Card
-            key={card}
-            assets={game.assets}
-            card={card}
-            selectable={selectable}
-            onClick={() => selectable && handleClick(card)}
-            blurred
-          />
+          <div key={card} className="relative">
+            <Card
+              key={card}
+              assets={game.assets}
+              card={card}
+              selectable={selectable}
+              onClick={() => selectable && handleClick(card)}
+              blurred
+            />
+            {selectable && game.soloMode ? (
+              <button
+                className={`absolute bottom-0 left-0 -translate-x-1/4 translate-y-1/4 bg-[#dfcaaf] active:bg-[#897243] active:text-white p-1 rounded-lg shadow-lg cursor-pointer`}
+                onClick={() => removeCard(card)}
+              >
+                <Remove className="size-7" />
+              </button>
+            ) : null}
+          </div>
         ) : (
           <EmptyCard key={index} message="" white blurred />
         ))}

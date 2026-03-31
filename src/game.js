@@ -51,6 +51,14 @@ export class Game {
     return this.data?.players?.[this.data?.currentplayer];
   }
 
+  get soloMode() {
+    return this.data?.numberplayers === 1;
+  }
+
+  get spaceSize() {
+    return this.soloMode ? 3 : 5;
+  }
+
   iterateGrid(method) {
     for (let column = 0; column < this.columns; column++) {
       for (let row = column % 2; row < this.rows; row += 2) {
@@ -66,16 +74,6 @@ export class Game {
     this.data.board = 'A';
     this.data.round = 1;
 
-    this.data.pouch = Object.entries(this.assets.tiles).reduce(
-      (obj, [key, tile]) => ({...obj, [key]: tile.count}), {});
-    this.data.tilespaces = [];
-    for (let i = 0; i < 5; i++) {
-      this.fillTileSpace(i);
-    }
-
-    this.data.drawpile = Object.keys(this.assets.cards);
-    this.data.cardspaces = draw(this.data.drawpile, 5);
-
     this.data.numberplayers = 1;
     this.data.players = [];
     for (let i = 0; i < this.data.numberplayers; i++) {
@@ -87,6 +85,16 @@ export class Game {
     }
     this.data.currentplayer = 0;
 
+    this.data.pouch = Object.entries(this.assets.tiles).reduce(
+      (obj, [key, tile]) => ({...obj, [key]: tile.count}), {});
+    this.data.tilespaces = [];
+    for (let i = 0; i < this.spaceSize; i++) {
+      this.fillTileSpace(i);
+    }
+
+    this.data.drawpile = Object.keys(this.assets.cards);
+    this.data.cardspaces = draw(this.data.drawpile, this.spaceSize);
+
     this.resetState();
   }
 
@@ -94,6 +102,7 @@ export class Game {
     this.data.state = {
       tileschosen: null,
       cardchosen: null,
+      cardremoved: null,
       tiles: [],
       activetile: null,
       activecard: null,
@@ -117,7 +126,9 @@ export class Game {
   }
 
   fillTileSpace(index) {
-    if (index < 0 || index >= 5) throw new Error('invalid tilespace index');
+    if (index < 0 || index >= this.spaceSize) {
+      throw new Error('invalid tilespace index');
+    }
     if (this.data.tilespaces[index]?.length) {
       throw new Error('tilespace is not empty');
     }
@@ -161,6 +172,11 @@ export class Game {
           this.data.cardspaces[cardIndex] = card;
           break;
 
+        case 'cardremoved':
+          this.state.cardremoved = null;
+          this.data.cardspaces[value.index] = value.card;
+          break;
+
         case 'tilespace':
           const [tiles, tileIndex] = value;
           this.state.tileschosen = null;
@@ -176,6 +192,9 @@ export class Game {
         case 'animal':
           this.player.board.animals.pop();
           this.player.animals[value.card]--;
+          if (!this.player.cards.includes(value.card)) {
+            this.player.cards.splice(value.index, 0, value.card);
+          }
           break;
       }
     }
@@ -188,11 +207,25 @@ export class Game {
     let index = this.data.cardspaces.indexOf(card);
     if (index < 0) throw new Error(`invalid card: ${card}`);
     if (this.state.cardchosen) throw new Error('player already got a card');
+    if (this.state.cardremoved) throw new Error('player has removed a card');
     if (this.player.cards.length >= 4) throw new Error('player has 4 cards');
 
     this.state.actions.push({cardspace: [card, index]});
     this.state.cardchosen = card;
     this.player.cards.push(card);
+    this.data.cardspaces[index] = null;
+  }
+
+  removeCard(card) {
+    let index = this.data.cardspaces.indexOf(card);
+    if (index < 0) throw new Error(`invalid card: ${card}`);
+    if (!this.soloMode) throw new Error('can only remove in solo mode');
+    if (this.state.cardchosen) throw new Error('player already got a card');
+    if (this.state.cardremoved) throw new Error('a card was already removed');
+    if (this.player.cards.length >= 4) throw new Error('player has 4 cards');
+
+    this.state.actions.push({cardremoved: {card: card, index: index}});
+    this.state.cardremoved = card;
     this.data.cardspaces[index] = null;
   }
 
@@ -269,6 +302,10 @@ export class Game {
 
     for (const [index, card] of this.data.cardspaces.entries()) {
       if (!card) this.data.cardspaces[index] = pick(this.data.drawpile);
+    }
+
+    if (this.soloMode) {
+      this.data.tilespaces = this.data.tilespaces.map(() => null);
     }
 
     for (const [index, tiles] of this.data.tilespaces.entries()) {
@@ -402,10 +439,13 @@ export class Game {
 
     if (!this.doesCardMatchAt(card, board, position)) return false;
 
-    this.state.actions.push({animal: {card: card, coord: coord}});
+    const index = this.player.cards.indexOf(card);
+    this.state.actions.push({animal: {card: card, coord: coord, index: index}});
     board.animals.push(coord);
     this.player.animals[card] = (this.player.animals[card] ?? 0) + 1;
     this.state.activecard = null;
+
+    if (!this.getAnimalsAvailable(card)) this.player.cards.splice(index, 1);
     return true;
   }
 
