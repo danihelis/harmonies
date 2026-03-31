@@ -16,7 +16,6 @@ import { loadAssets } from './assets.js';
 import { Game } from './game.js';
 import { useLocalStorage } from './storage.js';
 import { shuffle, choice, sample } from './utils.js';
-import backgroundImg from './data/images/background.png';
 
 
 function Information({game, Icon, value, title, right, className}) {
