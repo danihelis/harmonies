@@ -158,7 +158,7 @@ function Intro({assets, data, onStart, onContinue}) {
         </div>
         <p className="">
           A game designed by Johan Benvenuto.
-          Check the <a href="#" className="underline">original board game here</a>.
+          Check the <a href="https://www.libellud.com/en/our-games/harmonies/" className="underline">original board game here</a>.
         </p>
       </div>
     </div>
