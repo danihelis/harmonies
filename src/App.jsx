@@ -16,6 +16,7 @@ import { loadAssets } from './assets.js';
 import { Game } from './game.js';
 import { useLocalStorage } from './storage.js';
 import { shuffle, choice, sample } from './utils.js';
+import backgroundImg from './data/images/background.png';
 
 
 function Information({game, Icon, value, title, right, className}) {
@@ -126,6 +127,45 @@ function Page({game, update}) {
   );
 }
 
+function Intro({assets, data, onStart, onContinue}) {
+
+  return (
+    <div className="flex flex-col items-stretch bg-[#dfcaaf] h-screen">
+
+      <div className="flex bg-[#3c3523] justify-center items-end h-1/3">
+        <span className="text-white text-[48pt] font-bold p-10">
+          HARMONIES
+        </span>
+      </div>
+
+      <div className="flex flex-col items-center justify-between h-2/3 p-10">
+        <div className="flex flex-col items-stretch gap-5">
+          <Button
+            label="Continue"
+            disabled={!data}
+            onClick={onContinue}
+            />
+          <Button
+            label="Start new game"
+            onClick={onStart}
+            />
+          <a
+            className="mt-5 flex justify-center items-center gap-2 rounded text-lg uppercase shadow-md/15 cursor-pointer active:bg-[#897243] bg-[#3c3523] text-white p-2 px-4"
+            href="https://cdn.svc.asmodee.net/production-libellud/uploads/2024/12/HARMONIES_Rules_EN.pdf"
+            target="_blank"
+            >
+            PDF rules
+          </a>
+        </div>
+        <p className="">
+          A game designed by Johan Benvenuto.
+          Check the <a href="#" className="underline">original board game here</a>.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 
 export default function App() {
   const [assets, setAssets] = useState();
@@ -136,22 +176,30 @@ export default function App() {
     loadAssets().then(assets => setAssets(assets));
   }, []);
 
-  useEffect(() => {
-    if (!assets) return;
+  const handleContinue = () => {
     const game = new Game(assets, data);
-    if (!game.data) {
-      game.newGame(); // create internal data
-      setData(game.exportData());
-    } else {
-      setGame(game);
-    }
-  }, [data, assets]);
+    setGame(game);
+  };
 
-  const update = () => setData(game.exportData());
+  const handleStart = () => {
+    const game = new Game(assets, data);
+    game.newGame();
+    setData(game.exportData());
+    setGame(game);
+  };
+
+  const update = () => {
+    const newData = game.exportData();
+    const newGame = new Game(assets, newData);
+    setData(newData);
+    setGame(newGame);
+  };
 
   return (
     <div className="flex flex-col items-stretch bg-[#dfcaaf]">
-      {game?.assets && game?.data ? (
+      {!game && assets ? (
+        <Intro assets={assets} data={data} onContinue={handleContinue} onStart={handleStart} />
+      ) : game?.assets && game?.data ? (
         <Page game={game} update={update} />
       ) : null}
     </div>
